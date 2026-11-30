@@ -1,4 +1,5 @@
 name: DragonCord integrated Android
+# Fresh run after repository signing secret configuration.
 on:
   workflow_dispatch:
   push:
