@@ -1,0 +1,11 @@
+Package: com.dragoncord.tweak
+Name: DragonCord
+Version: 1.0.8
+Architecture: iphoneos-arm
+Description: DragonCord for Discord on iOS: plugins, themes and privacy
+Maintainer: rootpoi
+Author: rootpoi and contributors, based on RainTweak by cocobo1 and Bwlok
+Icon: <https://raw.githubusercontent.com/DragonRepos/DragonCord/next/bundle/src/assets/icons/dragoncord.png>
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000)
+Conflicts: app.enmity, mod.vendetta, app.unbound, com.cloudysnow.btloader, app.pyoncord, cocobo1.kettu.tweak, dev.raincord.tweak
