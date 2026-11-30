@@ -1,0 +1,86 @@
+name: DragonCord integrated Android
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/android-integrated.yml'
+permissions:
+  contents: write
+concurrency:
+  group: dragoncord-integrated
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DRAGONCORD_RELEASE_KEY: ${{ secrets.DRAGONCORD_RELEASE_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - name: Prepare release signing key
+        run: |
+          if [ -z "$DRAGONCORD_RELEASE_KEY" ]; then
+            echo "::error::Set DRAGONCORD_RELEASE_KEY repository secret to a private P-256 PEM key before building."
+            exit 1
+          fi
+          printf '%s\n' "$DRAGONCORD_RELEASE_KEY" | openssl pkey -pubout -outform DER | base64 -w0 > bundle/release-key.pub
+          echo >> bundle/release-key.pub
+      - name: Build plugin bundle
+        working-directory: bundle
+        run: |
+          bun install --frozen-lockfile
+          bun run build --release-branch next --build-minify
+          node scripts/hermes.mjs
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Build loader
+        working-directory: android/loader
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug -Pdragoncord.requireSigned=true
+          mkdir -p "$RUNNER_TEMP/out"
+          cp app/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/out/dragoncord-xposed.apk"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build installer
+        working-directory: android/installer
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/out/dragoncord-installer.apk"
+      - name: Sign distribution
+        run: |
+          cp bundle/dist/dragoncord.min.js bundle/dist/dragoncord.v*.hbc "$RUNNER_TEMP/out/"
+          node bundle/scripts/sign-release.mjs "$RUNNER_TEMP/out"
+          python3 - <<'PY'
+          import json, os, pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'out'
+          (p/'data.json').write_text(json.dumps({'bundle':'dragoncord.min.js','bytecode':sorted(x.name for x in p.glob('*.hbc')),'loader':'dragoncord-xposed.apk','installer':'dragoncord-installer.apk','commit':os.environ['GITHUB_SHA']}))
+          PY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: DragonCord-integrated
+          path: ${{ runner.temp }}/out/
+      - name: Publish signed files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin builds-next || true
+          if git show-ref --verify --quiet refs/remotes/origin/builds-next; then
+            git checkout -B builds-next origin/builds-next
+          else
+            git checkout --orphan builds-next
+          fi
+          git rm -rf --ignore-unmatch .
+          cp "$RUNNER_TEMP"/out/* .
+          git add -A
+          git commit -m "Publish signed DragonCord Android test build"
+          git push origin HEAD:builds-next
