@@ -67,7 +67,16 @@ object Signer : KoinComponent {
             setKeyEntry("alias", key.privateKey, password, arrayOf<Certificate>(key.publicKey))
             temp.outputStream().use { stream ->
                 store(stream, password)
-                stream.fd.sync()
+            }
+            // Some Android providers close the stream passed to KeyStore.store.
+            // Reopen the completed file before syncing its descriptor.
+            java.io.RandomAccessFile(temp, "rw").use { file ->
+                file.fd.sync()
+            }
+            temp.inputStream().use { stream ->
+                val check = KeyStore.getInstance(KeyStore.getDefaultType())
+                check.load(stream, password)
+                require(check.isKeyEntry("alias")) { "Invalid signing key" }
             }
         }
         if (!temp.renameTo(out)) {
