@@ -1,15 +1,15 @@
 {
     "format": 1,
-    "sequence": 1796010558,
+    "sequence": 1796014419,
     "commit": "1a0ba651ba00380c8031ec19910175771b2d6030",
     "files": {
         "dragoncord-installer.apk": {
             "size": 19661981,
-            "sha256": "5d681030f17f9ad902c91ee2a73414d097df4d9aa9a1e6f4623471bbc210215b"
+            "sha256": "59214f13f17cf9754823ee0091d244e286f3f6bc7bbdb60babc4bb2a85a1c580"
         },
         "dragoncord-xposed.apk": {
             "size": 7045114,
-            "sha256": "8781cb70d6e79f6c5b877ea001bfa961cd13dabc3e9a88f0133ed842dbdf1470"
+            "sha256": "ae54934b831c228f18530bcc821a9a5ed8906c6a113eaafbf34323e04aab3900"
         },
         "dragoncord.min.js": {
             "size": 1823163,
