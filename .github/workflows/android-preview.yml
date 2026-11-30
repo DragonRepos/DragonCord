@@ -1,0 +1,46 @@
+name: DragonCord Android preview
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/android-preview.yml'
+permissions:
+  contents: read
+jobs:
+  installer-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: Endcord/endcord-mobile
+          ref: b7dfd7140bd12e620f8ef473c93bc740f3df05a9
+          persist-credentials: false
+      - name: Apply initial branding
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path('android/installer/app/src/main/res')
+          for p in root.glob('values*/strings.xml'):
+              s = p.read_text()
+              p.write_text(s.replace('Endcord', 'DragonCord'))
+          p = Path('android/installer/app/build.gradle.kts')
+          s = p.read_text()
+          s = s.replace('com.endcord.installer.next', 'com.dragoncord.installer')
+          s = s.replace('MOD_NAME", "\\"Endcord\\""', 'MOD_NAME", "\\"DragonCord\\""')
+          s = s.replace('MANAGER_NAME", "\\"EndcordInstaller\\""', 'MANAGER_NAME", "\\"DragonCordInstaller\\""')
+          p.write_text(s)
+          PY
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Compile installer preview
+        working-directory: android/installer
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk DragonCord-installer-preview.apk
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: DragonCord-installer-preview
+          path: android/installer/DragonCord-installer-preview.apk
