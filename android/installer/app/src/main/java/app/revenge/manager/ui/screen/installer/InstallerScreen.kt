@@ -4,6 +4,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -224,7 +227,7 @@ class InstallerScreen(
             succeeded -> colors.tertiaryContainer to colors.onTertiaryContainer
             else -> colors.primaryContainer to colors.onPrimaryContainer
         }
-        val progress by animateFloatAsState(finished.toFloat() / total.coerceAtLeast(1), label = "Install progress")
+        val progress by animateFloatAsState(finished.toFloat() / total.coerceAtLeast(1), animationSpec = tween(220), label = "Install progress")
 
         val title = stringResource(
             when {
@@ -248,9 +251,11 @@ class InstallerScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
-                .background(container)
+                .background(Brush.linearGradient(listOf(container, colors.surfaceContainerHigh)))
+                .border(1.dp, content.copy(alpha = 0.35f), MaterialTheme.shapes.large)
                 .padding(20.dp)
         ) {
+            Text(text = "DRAGONCORD / INSTALL ENGINE", style = MaterialTheme.typography.labelSmall, color = content)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -267,6 +272,7 @@ class InstallerScreen(
             }
 
             if (!failed && !succeeded) {
+                Text(text = "${(finished.toFloat() / total.coerceAtLeast(1) * 100).toInt()}%", style = MaterialTheme.typography.headlineMedium, color = content)
                 LinearProgressIndicator(
                     progress = { progress },
                     color = content,
