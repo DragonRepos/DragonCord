@@ -1,0 +1,4 @@
+#Fri Dec 11 11:01:48 UTC 2026
+base.0=/home/runner/work/DragonCord/DragonCord/android/installer/app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
+renamed.0=classes.dex
+path.0=classes.dex
