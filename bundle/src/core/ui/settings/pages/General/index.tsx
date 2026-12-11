@@ -18,8 +18,7 @@ import { useEdgeInsets } from "@ui/insets";
 import { AccessibilityInfo, Animated, Image, Pressable, ScrollView, View, Text as NativeText } from "react-native";
 import { useEffect, useRef, useState } from "react";
 import { getTimings } from "@core/timings";
-import Security from "../Security";
-import Plugins from "../Plugins";
+
 
 export default function General() {
     useProxy(settings);
@@ -164,9 +163,10 @@ function DragonCenter({ navigation, version }: { navigation: any; version: strin
     const ranked = Object.entries(timings.plugins).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const open = (title: string, render: any) => navigation.push("BUNNY_CUSTOM_PAGE", { title, render });
     const tiles = [
-        { name: "DragonGuard", detail: t("Security"), action: () => open("DragonGuard", () => <Security />) },
-        { name: "DragonStore", detail: t("Plugins"), action: () => open("DragonStore", () => <Plugins />) },
+        { name: "DragonGuard", detail: t("Security"), action: () => void import("../Security").then(({ default: Page }) => open("DragonGuard", Page)) },
+        { name: "DragonStore", detail: t("Plugins"), action: () => void import("../Plugins").then(({ default: Page }) => open("DragonStore", Page)) },
         { name: "DragonBoost", detail: t("Startup diagnostics"), action: () => { setTimings({ ...getTimings(), plugins: { ...getTimings().plugins } }); setExpanded(v => !v); } },
+        { name: "DragonThemes", detail: t("Themes"), action: () => void import("../Themes").then(({ default: Page }) => open("DragonThemes", Page)) },
         { name: "DragonRecovery", detail: t("Restart in Safe Mode"), action: () => toggleSafeMode({ to: true }) },
     ];
     return <Animated.View style={{ opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }], backgroundColor: "#080D18", borderColor: "#254875", borderWidth: 1, borderRadius: 24, padding: 18, gap: 14 }}>
