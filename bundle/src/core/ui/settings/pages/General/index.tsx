@@ -13,9 +13,9 @@ import { openAlert } from "@lib/ui/alerts";
 import { DISCORD_SERVER, GITHUB } from "@lib/utils/constants";
 import { openSafeLink } from "@lib/utils/externalLinks";
 import { NavigationNative } from "@metro/common";
-import { AlertActionButton, AlertActions, AlertModal, Stack, TableRadioGroup, TableRadioRow, TableRow, TableRowGroup, TableSwitchRow } from "@metro/common/components";
+import { AlertActionButton, AlertActions, AlertModal, Stack, TableRadioGroup, TableRadioRow, TableRow, TableRowGroup, TableSwitchRow, Text } from "@metro/common/components";
 import { useEdgeInsets } from "@ui/insets";
-import { ScrollView } from "react-native";
+import { Image, ScrollView, View } from "react-native";
 
 export default function General() {
     useProxy(settings);
@@ -27,9 +27,15 @@ export default function General() {
     return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 38 + bottom }}>
             <Stack style={{ paddingVertical: 24, paddingHorizontal: 12 }} spacing={24}>
+                <View style={{ backgroundColor: "#080D18", borderColor: "#254875", borderWidth: 1, borderRadius: 22, padding: 22, gap: 12 }}>
+                    <Image source={{ uri: DragonCordIcon }} style={{ width: 52, height: 52, borderRadius: 14 }} />
+                    <Text variant="heading-xl/bold" style={{ color: "#F3F6FB" }}>DragonCord</Text>
+                    <Text variant="text-sm/medium" style={{ color: "#9CCBFF" }}>CONTROL CENTER / MOBILE</Text>
+                    <Text variant="text-sm/normal" style={{ color: "#B7C7DF" }}>{t("Make Discord yours.")}</Text>
+                </View>
                 <TableRowGroup title={Strings.INFO}>
                     <TableRow
-                        label={Strings.BUNNY}
+                        label="DragonCord"
                         icon={<TableRow.Icon source={{ uri: DragonCordIcon }} />}
                         trailing={<TableRow.TrailingText text={debugInfo.bunny.version} />}
                     />
