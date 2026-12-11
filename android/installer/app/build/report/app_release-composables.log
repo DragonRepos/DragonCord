@@ -1,8 +1,0 @@
-applier inference MainActivity.kt:57:17: Type disagreement [Binding(4), [Binding(1)], [Binding(5)], [Binding(6)]] <=> [Binding(4), [Binding(4)], [Binding(4)]]
-applier inference MainActivity.kt:58:21: Type disagreement [Binding(4), [Binding(14)]] <=> [Binding(4)]
-applier inference SettingsItemChoice.kt:32:9: Type disagreement [Binding(215), [Binding(token = androidx.compose.ui.UiComposable)], [Binding(216)]] <=> [Binding(215), [Binding(215)]]
-applier inference SettingsScreen.kt:59:17: Type disagreement [Binding(token = androidx.compose.ui.UiComposable)] <=> [Binding(token = androidx.compose.ui.UiComposable), [Binding(1487)-> [Binding(1487)]]]
-applier inference SettingsScreen.kt:66:17: Type disagreement [Binding(token = androidx.compose.ui.UiComposable)] <=> [Binding(token = androidx.compose.ui.UiComposable), [Binding(1495)-> [Binding(1495)]]]
-applier inference SettingsScreen.kt:73:17: Type disagreement [Binding(token = androidx.compose.ui.UiComposable)] <=> [Binding(token = androidx.compose.ui.UiComposable), [Binding(1503)-> [Binding(1503)]]]
-applier inference SettingsScreen.kt:81:21: Type disagreement [Binding(token = androidx.compose.ui.UiComposable)] <=> [Binding(token = androidx.compose.ui.UiComposable), [Binding(1511)-> [Binding(1511)]]]
-applier inference SettingsScreen.kt:89:17: Type disagreement [Binding(token = androidx.compose.ui.UiComposable)] <=> [Binding(token = androidx.compose.ui.UiComposable), [Binding(1519)-> [Binding(1519)]]]
