@@ -13,6 +13,10 @@ function iconFor(asset?: number) {
     let icon = iconComponents.get(asset);
     if (!icon) {
         icon = ({ style }: { style?: any; }) => createElement(Image, { source: asset, style: [{ width: 20, height: 20 }, style] });
+        if (iconComponents.size >= 128) {
+            const oldest = iconComponents.keys().next().value;
+            if (oldest !== undefined) iconComponents.delete(oldest);
+        }
         iconComponents.set(asset, icon);
     }
     return icon;
