@@ -9,13 +9,13 @@ import androidx.compose.ui.graphics.Color
  * a deep night blue base, cobalt for actions and an icy accent taken from the logo.
  */
 object Ink {
-    val Night = Color(0xFF10182A)
-    val Panel = Color(0xFF162137)
-    val PanelHi = Color(0xFF1D2B46)
-    val Line = Color(0xFF253452)
+    val Night = Color(0xFF080D18)
+    val Panel = Color(0xFF101A2B)
+    val PanelHi = Color(0xFF192940)
+    val Line = Color(0xFF254875)
     val Ice = Color(0xFF9CCBFF)
-    val Cobalt = Color(0xFF3D74E0)
-    val CobaltHi = Color(0xFF5288F0)
+    val Cobalt = Color(0xFF397BFF)
+    val CobaltHi = Color(0xFF619BFF)
     val Paper = Color(0xFFF3F6FB)
     val Mist = Color(0xFF8D9BB5)
     val Dim = Color(0xFF5A6985)
@@ -28,7 +28,7 @@ object Ink {
     val DayPanel = Color(0xFFE6ECF6)
     val DayPanelHi = Color(0xFFD9E2F1)
     val DayLine = Color(0xFFC3CFE3)
-    val DayInk = Color(0xFF10182A)
+    val DayInk = Color(0xFF080D18)
     val DaySubtle = Color(0xFF4A5874)
     val DayCobalt = Color(0xFF2F62CC)
 }
@@ -65,10 +65,10 @@ val DragonCordDarkColors = darkColorScheme(
     scrim = Color(0xCC0A101C),
     surfaceBright = Ink.PanelHi,
     surfaceDim = Ink.Night,
-    surfaceContainerLowest = Color(0xFF0C1322),
-    surfaceContainerLow = Color(0xFF131C30),
+    surfaceContainerLowest = Color(0xFF060A12),
+    surfaceContainerLow = Color(0xFF0C1422),
     surfaceContainer = Ink.Panel,
-    surfaceContainerHigh = Color(0xFF1A263E),
+    surfaceContainerHigh = Color(0xFF142238),
     surfaceContainerHighest = Ink.PanelHi,
 )
 
