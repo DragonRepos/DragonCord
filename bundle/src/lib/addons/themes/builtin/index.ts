@@ -43,6 +43,8 @@ const DRAGONCORD_GRAYS: Array<[number, string]> = [
 ];
 
 const PRESETS: Preset[] = [
+    { key: "neon-evolution", name: "DragonCord Neon Evolution", description: tx("Electric blue on midnight black, without a wallpaper for a clean, lightweight interface."), accent: "#397bff", light: "#9ccbff", background: "#080d18" },
+    { key: "obsidian", name: "DragonCord Obsidian", description: tx("Near-black surfaces with icy blue highlights."), accent: "#619bff", background: "#090a0d" },
     {
         key: "dragoncord",
         name: "DragonCord",
