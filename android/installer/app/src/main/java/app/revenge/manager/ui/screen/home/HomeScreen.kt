@@ -1,6 +1,10 @@
 package app.revenge.manager.ui.screen.home
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -317,13 +321,17 @@ class HomeScreen : Screen {
     @Composable
     private fun Hero(prefs: PreferenceManager, current: String?, latest: String?) {
         val colors = MaterialTheme.colorScheme
+        var visible by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { visible = true }
+        AnimatedVisibility(visible = visible, enter = fadeIn(tween(240)) + slideInVertically(tween(280)) { it / 6 }) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
-                .background(Brush.linearGradient(listOf(colors.primaryContainer, colors.surfaceContainerHigh)))
+                .background(Brush.linearGradient(listOf(colors.primaryContainer, colors.surfaceContainerHigh, colors.surface)))
+                .border(1.dp, colors.primary.copy(alpha = 0.45f), MaterialTheme.shapes.large)
                 .padding(20.dp)
         ) {
             AppIcon(
@@ -336,6 +344,11 @@ class HomeScreen : Screen {
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.weight(1f)
             ) {
+                Text(
+                    text = "DRAGONCORD / MOBILE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onPrimaryContainer.copy(alpha = 0.85f)
+                )
                 Text(
                     text = prefs.appName,
                     style = MaterialTheme.typography.headlineSmall,
@@ -350,6 +363,7 @@ class HomeScreen : Screen {
                     VersionChip(latest.orEmpty())
                 }
             }
+        }
         }
     }
 
