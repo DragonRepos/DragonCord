@@ -88,3 +88,20 @@ jobs:
           git add -A
           git commit -m "Publish signed DragonCord Android test build"
           git push origin HEAD:builds-next
+      - name: Publish DragonCord v2 preview release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v2.0.0-alpha.1"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; leaving its immutable preview assets unchanged."
+            exit 0
+          fi
+          gh release create "$tag" "$RUNNER_TEMP"/out/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "DragonCord v2.0.0 Alpha 1 — Identity Update" \
+            --prerelease \
+            --notes "Android preview: branded Control Center header and Midnight/Electric Blue installer palette. Includes signed distribution assets. Download dragoncord-installer.apk and install using Android. Passkeys, biometric lock, performance improvements and full security audit are not included in this preview. Based on open-source upstream components; see LICENSE and UPSTREAM.md. Device testing pending."
