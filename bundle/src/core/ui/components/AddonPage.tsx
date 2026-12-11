@@ -13,7 +13,7 @@ import { ErrorBoundary, Search } from "@ui/components";
 import { isNotNil } from "es-toolkit";
 import fuzzysort from "fuzzysort";
 import { ComponentType, ReactNode, useCallback, useEffect, useMemo } from "react";
-import { Image, ScrollView, View } from "react-native";
+import { Image, ScrollView, View, Text as NativeText } from "react-native";
 
 const { showSimpleActionSheet, hideActionSheet } = lazyDestructure(() => findByProps("showSimpleActionSheet"));
 
@@ -173,6 +173,11 @@ export default function AddonPage<T extends object>({ CardComponent, ...props }:
 
     const headerElement = (
         <View style={{ paddingBottom: 8 }}>
+            <View style={{ backgroundColor: "#080D18", borderColor: "#254875", borderWidth: 1, borderRadius: 20, padding: 18, marginBottom: 12, gap: 5 }}>
+                <NativeText style={{ color: "#619BFF", fontSize: 11, letterSpacing: 2 }}>DRAGONCORD / COLLECTION</NativeText>
+                <NativeText style={{ color: "#F3F6FB", fontSize: 24, fontWeight: "800" }}>{props.title}</NativeText>
+                <NativeText style={{ color: "#9CCBFF", fontSize: 12 }}>{results.length} / {props.items.length}</NativeText>
+            </View>
             {settings.safeMode?.enabled && <View style={{ marginBottom: 10 }}>
                 <HelpMessage messageType={0}>
                     {props.safeModeHint?.message}
