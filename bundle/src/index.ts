@@ -82,7 +82,7 @@ export default async () => {
     // Update the fonts
     updateFonts();
 
-    if (__DRAGONCORD_TEST__) require("@core/debug/testHarness").initTestHarness();
+    if (__DRAGONCORD_TEST__) require("@core/debug/genesisSmoke").initGenesisSmoke();
 
     markReady();
     logger.log("DragonCord is ready!");
