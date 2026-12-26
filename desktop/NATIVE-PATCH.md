@@ -1,0 +1,23 @@
+# DragonCord dentro de Discord en Windows
+
+**Preview:** esta edición permite integrar un panel visual de DragonCord en una instalación clásica de Discord de escritorio. No es Vencord y no usa sus archivos. La aplicación DragonCord se mantiene como gestor; Discord se abre con su propio ejecutable y sigue administrando cuentas, chat, voz, llamadas y actualizaciones oficiales. El espacio integrado de DragonCord se conserva como alternativa.
+
+## Detección, instalación y recuperación
+
+1. Abre **DragonCord → Centro → Discord nativo** y pulsa **Detectar instalaciones**. Se buscan por separado **Discord normal** y **Discord Canary** de este usuario de Windows, bajo sus rutas clásicas. No se buscan instalaciones de otros perfiles.
+2. Cierra completamente el canal objetivo, también desde el icono de Discord de la bandeja del sistema. No hace falta cerrar el otro canal; DragonCord no termina procesos.
+3. Pulsa **Aplicar parche** en esa versión y lee la confirmación. Vuelve a abrir la aplicación oficial de ese mismo canal. En una vista de canal aparece el botón **DragonCord**, o puedes pulsar **Alt+Mayús+D**.
+4. Para volver al arranque original, cierra ese canal y usa **Retirar parche**. Si Discord ya instaló una versión nueva, el gestor detecta la nueva instalación y muestra los respaldos propios anteriores que todavía se pueden restaurar, por separado. Una aplicación oficial recién actualizada no se modifica sin que elijas **Aplicar a la nueva versión**.
+
+El panel incluye tres paletas oscuras, cursor/selección, reducción de decoración, vistas de medios y tarjetas promocionales compatibles. Los cambios se guardan bajo un nombre de preferencias propio y no leen historial, credenciales ni datos de cuenta. Los controles se limitan a vistas de canales de dominios oficiales; no se muestran en el inicio de sesión ni en sitios externos. Los selectores visuales pueden variar cuando Discord cambia su interfaz. Las herramientas de DragonStore y el organizador de la aplicación separada no pasan automáticamente a Discord nativo. Tampoco se portan los plugins de Android.
+
+## Qué se toca y qué se protege
+
+- Solo se admiten instalaciones **clásicas de Electron**, con ejecutable de Discord firmado y configuración compatible. Se rechazan Phoenix, instaladores no reconocidos, algunos empaquetados con recursos externos, enlaces/junctions y configuraciones de integridad que no admitan esta carga. Solo se carga un ASAR original con huella oficial previamente comprobada (Discord Windows x64 normal 1.0.9275 y Canary 1.0.1445, que comparten el mismo archivo de arranque). Si cambia el archivo en una actualización, debe verificarse por separado antes de habilitar el nuevo parche. No se cambia el lanzador, ni se cambian las protecciones del ejecutable, del navegador o de Windows.
+- No se modifica contenido del archivo ASAR original. Se conserva por enlace de disco dentro de la misma instalación con un nombre de respaldo exclusivo y se verifica su SHA-256 antes de la carga. El gestor crea su propia carpeta de arranque. La preparación deja operativo el arranque oficial hasta que la carpeta y el respaldo están completos. La retirada repone primero el archivo original sin reemplazar archivos recién instalados.
+- No se parchea sobre una carpeta de arranque ajena, los respaldos de otros modificadores ni un estado ambiguo; no se eliminan archivos que hayan cambiado. Si no se puede verificar el original, conserva los archivos y revisa el estado en el gestor. El proceso normal de Discord y su perfil siguen siendo los originales.
+- **Superposición nativa rev. 1.** Una actualización del gestor no reemplaza en segundo plano los archivos de Discord. Los mantenedores deben conservar los bytes/hash fiables de revisiones anteriores si cambia el complemento, para permitir una retirada o actualización verificable.
+- Si necesitas arrancar con los visuales pausados mientras el complemento sigue instalado, el ejecutable de ese canal admite `--dragoncord-native-safe-mode`. La forma normal de volver a Discord original es retirar el parche desde el gestor.
+- DragonCord es un complemento independiente y no está avalado por Discord. [Los términos de Discord](https://discord.com/terms) restringen las modificaciones de su cliente. Existe riesgo de cuenta o de compatibilidad; no se garantiza que una modificación siga funcionando después de actualizar Discord.
+
+La verificación de compilación usa instalaciones desechables y un host Electron de prueba sin cuenta. Eso no garantiza la compatibilidad con cada instalación o cada vista real de Discord; revisa el resultado de CI de la versión que descargues.

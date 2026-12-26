@@ -10,6 +10,7 @@
   <script src="/organizer.js" defer></script>
   <script src="/plugins.js" defer></script>
   <script src="/updates.js" defer></script>
+  <script src="/native-manager.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -80,9 +81,10 @@
         <div class="hero-content">
           <div class="hero-badge"><span aria-hidden="true"></span> GENESIS DESKTOP</div>
           <h1 id="home-heading">Tu centro de mando.</h1>
-          <p>Entra en Discord con una interfaz DragonCord. Tus chats, servidores y llamadas siguen en la web oficial.</p>
+          <p>Configura DragonCord dentro de Discord normal o Canary. La vista web integrada sigue disponible como alternativa.</p>
           <div class="hero-buttons">
-            <button type="button" class="primary-button" data-nav="chat">Abrir Discord <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button type="button" class="primary-button" data-nav="system">Configurar Discord nativo <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button type="button" class="outline-button" data-nav="chat">Alternativa web</button>
             <button type="button" class="outline-button" data-nav="studio"><svg aria-hidden="true"><use href="#i-studio"/></svg> Personalizar</button>
             <button type="button" class="outline-button" data-nav="plugins"><svg aria-hidden="true"><use href="#i-plugin"/></svg> DragonStore</button>
           </div>
@@ -268,10 +270,11 @@
       <header class="store-heading">
         <div><p class="eyebrow"><span class="signal" aria-hidden="true"></span> GENESIS / CENTRO</p>
           <h1 id="system-heading">Tu DragonCord</h1>
-          <p>Apariencia, diagnóstico y recuperación del escritorio en un solo sitio.</p></div>
+          <p>Gestiona la integración nativa de Discord, el aspecto y la recuperación del escritorio.</p></div>
         <button type="button" class="outline-button" data-nav="plugins">Abrir DragonStore</button>
       </header>
       <nav class="system-jump" aria-label="Abrir una sección del centro">
+        <button type="button" class="outline-button" data-center-jump="native-patch-card">Discord nativo</button>
         <button type="button" class="outline-button" data-center-jump="themes-card">DragonThemes</button>
         <button type="button" class="outline-button" data-center-jump="fonts-card">Fuentes</button>
         <button type="button" class="outline-button" data-center-jump="boost-card">DragonBoost</button>
@@ -280,6 +283,14 @@
         <button type="button" class="outline-button" data-center-jump="updates-card">Actualizaciones</button>
       </nav>
       <div class="system-grid">
+        <section class="local-card themes-card" id="native-patch-card" aria-labelledby="native-patch-heading" tabindex="-1">
+          <p class="eyebrow">NATIVO / WINDOWS</p><h2 id="native-patch-heading">DragonCord dentro de Discord</h2>
+          <p class="system-copy">Detecta Discord normal y Canary en este perfil. Elige un canal y cierra su aplicación, también desde la bandeja del sistema, antes de aplicar o retirar.</p>
+          <p class="system-copy">Complemento no oficial para el cliente Electron clásico. Discord restringe las modificaciones de su cliente. Se conserva el archivo original; ni tu sesión ni el otro canal se modifican.</p>
+          <button type="button" class="outline-button" id="native-patch-scan">Detectar instalaciones</button>
+          <p id="native-patch-feedback" class="feedback" aria-live="polite"></p>
+          <div class="system-grid" id="native-patch-list"></div>
+        </section>
         <section class="local-card themes-card" id="themes-card" aria-labelledby="themes-heading" tabindex="-1">
           <p class="eyebrow">01 / APARIENCIA</p><h2 id="themes-heading">DragonThemes</h2>
           <p class="system-copy">Paletas locales incluidas: elige una para aplicarla. Conserva tus preferencias de fuente, densidad y animación.</p>

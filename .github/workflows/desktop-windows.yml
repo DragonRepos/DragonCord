@@ -50,6 +50,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
           npm test
           if ($LASTEXITCODE -ne 0) { throw 'Desktop unit tests failed' }
+      - name: Validate native DragonCord with stock Electron fixtures
+        run: node ./ci/verify-native-fixture.cjs
+      - name: Check signed official Discord Stable and Canary layouts without launching them
+        if: github.event_name != 'pull_request'
+        run: node ./ci/verify-native-official-layout.cjs
       - name: Package Windows x64, never publish from CI
         run: |
           # Electron Builder fetches the exact Windows Electron binary selected by the lock.

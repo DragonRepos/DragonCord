@@ -8,6 +8,7 @@ const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { atomicWriteUtf8 } = require("./atomic-save.cjs");
+const { installNativePatchActions } = require("./native-patch-controller.cjs");
 const { createUpdater } = require("./desktop-updater.cjs");
 const { RELEASES_PAGE, assetName } = require("./update-protocol.cjs");
 const {
@@ -42,7 +43,7 @@ const TEST_URL = "dragoncord-test://fixture/index.html";
 const SHELL_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'; connect-src 'none'; object-src 'none'";
 const MIME = new Map([
   ["/index.html", "text/html; charset=utf-8"], ["/app.js", "text/javascript; charset=utf-8"],
-  ["/app.css", "text/css; charset=utf-8"], ["/plugins.js", "text/javascript; charset=utf-8"], ["/plugins.css", "text/css; charset=utf-8"], ["/organizer.js", "text/javascript; charset=utf-8"], ["/organizer.css", "text/css; charset=utf-8"], ["/updates.js", "text/javascript; charset=utf-8"], ["/dragoncord.png", "image/png"],
+  ["/app.css", "text/css; charset=utf-8"], ["/plugins.js", "text/javascript; charset=utf-8"], ["/plugins.css", "text/css; charset=utf-8"], ["/organizer.js", "text/javascript; charset=utf-8"], ["/organizer.css", "text/css; charset=utf-8"], ["/updates.js", "text/javascript; charset=utf-8"], ["/native-manager.js", "text/javascript; charset=utf-8"], ["/dragoncord.png", "image/png"],
 ]);
 const HOST_TABS = new Set(["chat", "voice", "profiles"]);
 const MAX_SETTING_BYTES = 128 * 1024;
@@ -625,6 +626,7 @@ function openSection(key, route) {
 }
 
 function installActions() {
+  installNativePatchActions({ handle, dialog, ownerWindow: () => window, enabled: !inTest && app.isPackaged });
   handle("state", () => state());
   handle("plugin-catalog", catalog);
   handle("navigate", key => openSection(key));

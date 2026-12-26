@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 const invoke = name => arg => ipcRenderer.invoke("dragoncord:" + name, arg);
 contextBridge.exposeInMainWorld("dragonCord", Object.freeze({
+  nativePatchScan: invoke("native-patch-scan"), nativePatchAction: invoke("native-patch-action"),
   state: invoke("state"), navigate: invoke("navigate"), openRoute: invoke("open-route"),
   host: invoke("host"), saveAppearance: invoke("save-appearance"), previewAppearance: invoke("preview-appearance"),
   resetAppearance: invoke("reset-appearance"), safeMode: invoke("safe-mode"),

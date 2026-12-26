@@ -82,3 +82,7 @@ La firma DER ECDSA P-256/SHA-256 cubre el prefijo ASCII
 modificar. La clave privada se usa solo en la promoción; los clientes incluyen
 únicamente la clave pública. Una release sin ambos archivos firmados no se
 ofrece como actualización automática.
+
+## Discord nativo para Windows
+
+Desde **Centro → Discord nativo** puedes detectar Discord normal y Canary y aplicar o retirar, con confirmación, un complemento visual en el cliente oficial de escritorio. El gestor verifica la versión, la firma y las protecciones del ejecutable. No instala nada automáticamente en Discord ni cambia el lanzador. Consulta [instalación, límites y recuperación](NATIVE-PATCH.md).
