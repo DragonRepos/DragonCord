@@ -8,6 +8,8 @@ const path = require("node:path");
 const test = require("node:test");
 const { createNativePatchManager, parseFuseWire, readDiscordPackage } = require("../src/native-patch.cjs");
 
+const { installAlpha5Fixture, snapshotPathTree } = require("./native-patch-fixture.cjs");
+
 const fuseMarker = Buffer.from("dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX");
 function fuseWire(bits = "001000011") { return Buffer.concat([fuseMarker, Buffer.from([1, bits.length]), Buffer.from(bits)]); }
 function pe(bits = "001000011") {
@@ -50,7 +52,7 @@ async function fixture(t, options = {}) {
     trustedArchiveHashes: options.untrusted ? [] : [createHash("sha256").update(buffer).digest("hex")] });
   const selected = { channel, version };
   const scan = async () => (await manager.scan()).find(row => row.channel === channel);
-  return { root, base, app, resources, archive, backup, overlay, buffer, manager, selected, scan };
+  return { root, base, app, resources, archive, backup, overlay, buffer, manager, selected, scan, channel, version };
 }
 const exists = file => fs.lstat(file).then(() => true, error => { if (error.code === "ENOENT") return false; throw error; });
 
@@ -73,7 +75,7 @@ test("exclusive backup preserves original bytes; exact remove and repeat are ide
   assert.equal((await f.manager.apply(f.selected)).changed, true);
   assert.equal(await exists(f.archive), false);
   assert.deepEqual(await fs.readFile(f.backup), f.buffer);
-  assert.equal((await f.scan()).payloadRevision, 1);
+  assert.equal((await f.scan()).payloadRevision, 2);
   assert.equal((await f.manager.apply(f.selected)).changed, false);
   assert.equal((await f.manager.remove(f.selected)).changed, true);
   assert.deepEqual(await fs.readFile(f.archive), f.buffer);
@@ -159,4 +161,62 @@ test("directory links never cause writes outside the expected channel layout", {
   await assert.rejects(() => f.manager.apply(f.selected), { code: "conflict" });
   assert.deepEqual(await fs.readFile(path.join(external, "app.asar")), f.buffer);
   assert.equal(await exists(path.join(external, "app")), false);
+});
+
+
+test("explicitly upgrades exact Alpha 5 files and restores stock byte for byte", async t => {
+  const f = await fixture(t);
+  const before = await snapshotPathTree(f.base);
+  await installAlpha5Fixture(f);
+  const older = await f.scan();
+  assert.equal(older.status, "patched");
+  assert.equal(older.payloadRevision, 1);
+  assert.equal(older.updateAvailable, true);
+  await assert.rejects(() => f.manager.apply(f.selected), /Actualizar parche/);
+  assert.equal((await f.manager.upgrade(f.selected)).changed, true);
+  const updated = await f.scan();
+  assert.equal(updated.status, "patched");
+  assert.equal(updated.payloadRevision, 2);
+  assert.equal(updated.updateAvailable, undefined);
+  assert.deepEqual(await fs.readFile(f.backup), f.buffer);
+  await assert.rejects(() => f.manager.upgrade(f.selected), { code: "conflict" });
+  await f.manager.remove(f.selected);
+  assert.deepEqual(await snapshotPathTree(f.base), before);
+});
+test("prepared Alpha 5 record upgrades only explicitly, and authentic legacy removal remains possible", async t => {
+  const f = await fixture(t, { channel: "canary" });
+  await installAlpha5Fixture(f, { prepared: true });
+  assert.equal((await f.scan()).status, "prepared");
+  assert.equal((await f.scan()).updateAvailable, true);
+  await f.manager.upgrade(f.selected);
+  assert.equal((await f.scan()).payloadRevision, 2);
+  await f.manager.remove(f.selected);
+  await installAlpha5Fixture(f);
+  await f.manager.remove(f.selected);
+  assert.deepEqual(await fs.readFile(f.archive), f.buffer);
+  assert.equal(await exists(f.backup), false);
+});
+test("rejects authorizing an altered or incomplete legacy payload for upgrade or removal", async t => {
+  for (const tamper of [
+    dir => fs.appendFile(path.join(dir, "panel.css"), "/* changed */"),
+    dir => fs.unlink(path.join(dir, "bootstrap.cjs")),
+  ]) {
+    const f = await fixture(t);
+    const { folder } = await installAlpha5Fixture(f);
+    await tamper(folder);
+    const snapshot = await snapshotPathTree(f.base);
+    assert.equal((await f.scan()).status, "conflict");
+    await assert.rejects(() => f.manager.upgrade(f.selected), { code: "conflict" });
+    await assert.rejects(() => f.manager.remove(f.selected), { code: "conflict" });
+    assert.deepEqual(await snapshotPathTree(f.base), snapshot);
+  }
+});
+test("live Discord, wrong publisher and unknown original are rejected before touching Alpha 5", async t => {
+  for (const [options, code] of [[{ closed: false }, "running"], [{ official: false }, "unsupported"], [{ untrusted: true }, "unsupported"]]) {
+    const f = await fixture(t, options);
+    await installAlpha5Fixture(f);
+    const snapshot = await snapshotPathTree(f.base);
+    await assert.rejects(() => f.manager.upgrade(f.selected), { code });
+    assert.deepEqual(await snapshotPathTree(f.base), snapshot);
+  }
 });

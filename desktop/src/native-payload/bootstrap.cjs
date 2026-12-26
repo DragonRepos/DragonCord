@@ -17,7 +17,7 @@ const safeEntry = raw => typeof raw === "string" && /^[a-zA-Z0-9_.\/-]{1,140}$/.
 
 function verifyOriginal() {
   const { original, package: spec } = report;
-  if (report.owner !== "DragonCord.NativeAddOn" || report.schema !== 1 || report.payloadRevision !== 1 || !safeEntry(spec?.main) ||
+  if (report.owner !== "DragonCord.NativeAddOn" || report.schema !== 1 || report.payloadRevision !== 2 || !safeEntry(spec?.main) ||
       !Number.isSafeInteger(original?.bytes) || original.bytes <= 0 || original.bytes > 256 * 1024 * 1024 ||
       !/^[a-f0-9]{64}$/.test(original.sha256)) {
     throw new Error("DragonCord: registro nativo no válido. Usa Retirar en el gestor; los archivos se conservan.");

@@ -5,17 +5,31 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
-const { createFixture, snapshotPathTree, fileHash } = require("../test/native-patch-fixture.cjs");
+const { createFixture, snapshotPathTree, fileHash, installAlpha5Fixture } = require("../test/native-patch-fixture.cjs");
 
 const ELECTRON_VERSION = require("../package.json").devDependencies.electron;
 const HOST_PRELOAD = 'require("electron").contextBridge.exposeInMainWorld("fixtureOriginalPreloader", { marker: "original-sandboxed-preload" });';
 const HOST_SIBLING = 'module.exports = "original-relative-main";';
+function fixtureSettings(kind) {
+    const user = kind !== "guild";
+    const close = '<button type="button" class="closeButton_fixture" data-fixture-close>Cerrar</button>';
+    const tabs = `<button type="button" aria-controls="${user ? 'my-account' : 'overview'}-tab" data-fixture-tab>Native tab</button><button type="button" aria-controls="display-tab" data-fixture-tab>Appearance</button>`;
+    const content = '<div id="fixture-native-content"><button type="button">Host form control</button><p>Unchanged native settings.</p></div>';
+    if (kind.startsWith("modern")) {
+        const title = `<div class="contentHeader_3Rvb29">Native title ${close}</div>`;
+        const pane = kind === "modern-sibling" ? `${title}<div class="content_3Rvb29">${content}</div>` : `<div class="content_3Rvb29">${title}${content}</div>`;
+        const navSuffix = kind === "modern-unknown" ? "unrelated" : "cR4ic2";
+        return `<div class="outerContainer__F9ieB" data-fixture-settings><div role="dialog" class="modal__F9ieB"><div class="modalContent__F9ieB"><div class="modalContentInner__F9ieB"><div class="sidebar_cR4ic2"><div class="fixedContent_cR4ic2"><input aria-label="Buscar ajustes"></div><nav class="nav_${navSuffix}"><div class="section_cR4ic2">${tabs}</div></nav></div><div class="contentContainer_fixture">${pane}</div></div></div></div></div>`;
+    }
+    return `<div class="standardSidebarView_jnk11m" data-fixture-settings><aside class="sidebarRegion_jnk11m"><div class="sidebarRegionScroller_jnk11m"><nav class="sidebar_jnk11m" ${user ? 'id="user-settings" aria-label="USER_SETTINGS"' : 'aria-label="GUILD_SETTINGS"'}>${tabs}</nav></div></aside><div class="contentRegion_jnk11m"><div class="contentRegionScroller_jnk11m"><div class="contentColumn_jnk11m">${content}</div>${close}</div></div></div>`;
+}
 function fixtureHost() {
 const { app, BrowserWindow, session } = require("electron");
 const fs = require("node:fs"), path = require("node:path");
 const report = process.env.DRAGONCORD_TEST_FIXTURE_REPORT;
 const root = path.dirname(report);
-app.setPath("userData", path.join(root,"userData"));
+const profile = process.env.DRAGONCORD_TEST_FIXTURE_USER_DATA || path.join(root, "userData");
+app.setPath("userData", profile);
 const relativeMain = require("./sibling.cjs");
 const mainMetadata = { name: app.getName(), version: app.getVersion(), appPath: app.getAppPath(), relativeMain, mainFile: require.main?.filename };
 app.whenReady().then(async () => {
@@ -24,65 +38,152 @@ app.whenReady().then(async () => {
     await s.protocol.handle("https", () => new Response("<!doctype html><meta charset=utf-8><title>Offline fixture</title><main id=host-fixture>Unmodified native host<div class=channelTextArea_fixture><div id=fixture-input contenteditable=true>Fixture editor</div></div></main>", {
         headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'; script-src 'none'; object-src 'none'; style-src 'none'; connect-src 'none'" }
     }));
-    const win = new BrowserWindow({ show: false, webPreferences: {
+    const win = new BrowserWindow({ show: false, width: 1000, height: 780, webPreferences: {
         session: s, sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true,
         preload: path.join(__dirname, "fixture-preload.cjs")
     }});
-    const expectedPatch = process.env.DRAGONCORD_TEST_FIXTURE_PATCH === "true";
+    const mode = process.env.DRAGONCORD_TEST_FIXTURE_PATCH;
+    const persisted = process.env.DRAGONCORD_TEST_FIXTURE_PERSISTED || "genesis";
+    const expectedPatch = mode !== "none";
     const channel = process.env.DRAGONCORD_TEST_FIXTURE_CHANNEL;
     const origin = channel === "canary" ? "https://canary.discord.com" : "https://discord.com";
     const checks = [];
-    async function probe(url, expected, label) {
+    const exec = js => win.webContents.executeJavaScript(js);
+    async function eventually(check, label) {
+        let value;
+        for (let attempt = 0; attempt < 75; attempt++) {
+            value = await exec(check);
+            if (value) return;
+            await new Promise(resolve => setTimeout(resolve, 64));
+        }
+        throw new Error("Unmet fixture condition: " + label);
+    }
+    const uiAbsent = `!document.querySelector('#dragoncord-native-addon,#dc-native-settings-button,[data-dc-native-trigger],[data-dc-native-hide-host-settings]')`;
+    const settingsAbsent = uiAbsent + ` && !document.documentElement.hasAttribute('data-dc-native-palette')`;
+    const addLayout = kind => exec(`document.body.insertAdjacentHTML('beforeend', ${JSON.stringify(fixtureSettings(kind))})`);
+    const removeLayout = () => exec(`document.querySelector('[data-fixture-settings]')?.remove()`);
+    const openCenter = () => exec(`document.getElementById('dc-native-settings-button').click()`);
+    const nativeVisible = `document.querySelector('#fixture-native-content')?.getClientRects().length > 0`;
+    const hostCSS = '#host-fixture{height:150px} [data-fixture-settings]{display:flex;align-items:flex-start;height:640px} .modalContentInner__F9ieB{display:flex;height:640px} .sidebar_jnk11m,.sidebar_cR4ic2{width:190px} .contentRegion_jnk11m,.contentContainer_fixture{min-width:0;width:min(650px,calc(100vw - 210px))}.contentRegionScroller_jnk11m{max-height:640px;overflow:auto}';
+    async function verifyIsolation(url) {
         await win.loadURL(url);
-        let snap;
-        for (let attempt=0;attempt<(expected?60:8);attempt++) {
-            await new Promise(resolve => setTimeout(resolve,80));
-            snap = await win.webContents.executeJavaScript(`(() => {
-                const addon = document.querySelector("#dragoncord-native-addon");
-                const trigger = addon?.shadowRoot?.querySelector("[data-dc-native-trigger]") || addon?.querySelector("[data-dc-native-trigger]") || document.querySelector("[data-dc-native-trigger]");
-                return { attached: !!addon, trigger: !!trigger, source: !!document.querySelector("#host-fixture"),
-                    preload: window.fixtureOriginalPreloader?.marker, node: typeof window.require !== "undefined" || !!window.process }
+        const snap = await exec(`({source:!!document.querySelector('#host-fixture'),preload: window.fixtureOriginalPreloader?.marker,node: typeof window.require !== 'undefined' || !!window.process})`);
+        if (!snap.source || snap.preload !== "original-sandboxed-preload" || snap.node) throw new Error("Original preload or sandbox changed: " + JSON.stringify(snap));
+    }
+    await verifyIsolation(origin + "/channels/@me");
+    await win.webContents.insertCSS(hostCSS);
+    if (mode === "alpha5") {
+        await eventually(`!!document.querySelector('[data-dc-native-trigger]')`, "Alpha 5 starts with original floating entry");
+        const old = await exec(`(() => {
+            document.querySelector('[data-dc-native-trigger]').click();
+            const select = document.querySelector('[data-dc-native-option="palette"]');
+            select.value = 'eclipse'; select.dispatchEvent(new Event('change', {bubbles:true}));
+            document.querySelector('[data-dc-native-option="smooth"]').click();
+            return JSON.parse(localStorage.getItem('dragoncord.native.appearance.v1'));
+        })()`);
+        if (old?.palette !== "eclipse" || old?.smooth !== true) throw new Error("Could not save legacy Alpha 5 visual preferences");
+        checks.push("exact Alpha 5 payload saved local settings");
+    } else if (mode === "current") {
+        await eventually(`document.documentElement.dataset.dcNativePalette === ${JSON.stringify(persisted)}`, "isolated saved/latest preference active");
+        if (!(await exec(uiAbsent))) throw new Error("A floating entry was rendered in channels");
+        await exec(`document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyD',altKey:true,shiftKey:true,bubbles:true}))`);
+        if (!(await exec(uiAbsent))) throw new Error("Shortcut opened a floating panel outside user settings");
+        for (const foreign of ["guild", "modern-unknown"]) {
+            await addLayout(foreign);
+            await new Promise(resolve => setTimeout(resolve, 550));
+            if (!(await exec(uiAbsent))) throw new Error("Foreign settings accepted: " + foreign);
+            await removeLayout();
+        }
+        // Both independently recognized settings layouts, both tested in the patched official-origin fixture.
+        for (const kind of ["legacy", "modern", "modern-sibling"]) {
+            await addLayout(kind);
+            await eventually(`document.querySelectorAll('#dc-native-settings-button').length === 1`, kind + " sidebar entry");
+            if (!(await exec(`document.querySelector('#dc-native-settings-button').closest('[data-fixture-settings]') && ${nativeVisible}`))) throw new Error("Entry outside settings or host content changed before clicking");
+            await openCenter();
+            const shown = await exec(`(() => {
+                const panel = document.querySelector('#dragoncord-native-addon');
+                const nav = document.querySelector('#dc-native-settings-button');
+                const active = panel.querySelector('[data-dc-native-option="palette"]:checked');
+                return {shown: !panel.hidden && !!panel.getClientRects().length, inSettings: !!panel.closest('[data-fixture-settings]'),
+                  title: document.activeElement?.id, expanded: nav.getAttribute('aria-expanded'), nativeHidden: !(${nativeVisible}),
+                  closeVisible: !!document.querySelector('[data-fixture-close]').getClientRects().length,
+                  neutralLabel: panel.querySelector('h1')?.textContent, hasMark: !!panel.querySelector('.dc-native-logo svg path'),
+                  controls: panel.querySelectorAll('[role=switch]').length, palette: active?.value };
             })()`);
-            if (expected && snap.attached && snap.trigger) break;
-        }
-        if (!snap || snap.attached !== expected || !snap.source || snap.preload !== "original-sandboxed-preload" || snap.node) {
-            throw new Error("Unexpected native fixture state " + label + ": " + JSON.stringify(snap));
-        }
-        if (expected) {
-            if (!snap.trigger) throw new Error("Native panel trigger unavailable");
-            const toggled = await win.webContents.executeJavaScript(`(() => {
-                const addon = document.querySelector("#dragoncord-native-addon");
-                const base = addon.shadowRoot || addon;
-                const button = base.querySelector("[data-dc-native-trigger]") || document.querySelector("[data-dc-native-trigger]");
-                const before = button.getAttribute("aria-expanded");
-                button.click();
-                const after = button.getAttribute("aria-expanded");
-                const settings = Array.from(base.querySelectorAll("[data-dc-native-option]"));
-                const editor = document.querySelector("#fixture-input");
+            if (!shown.shown || !shown.inSettings || shown.title !== 'dc-native-title' || shown.expanded !== 'true' ||
+                !shown.nativeHidden || !shown.closeVisible || !shown.hasMark || shown.neutralLabel !== 'DragonCord' || shown.controls !== 4) {
+                throw new Error('Bad ' + kind + ' settings integration ' + JSON.stringify(shown));
+            }
+            if (kind === "legacy" && shown.palette !== persisted) throw new Error("Appearance preference lost after patch update/restart");
+            if (kind === "modern") {
+                const readGrid = `getComputedStyle(document.querySelector('.dc-native-grid')).gridTemplateColumns.split(' ').length`;
+                win.setContentSize(1000, 780);
+                await eventually(readGrid + " === 2", "native control center has two columns at desktop width");
+                win.setContentSize(565, 760);
+                await eventually(readGrid + " === 1", "native control center reflows at small width");
+                win.setContentSize(1000, 780);
+                await eventually(readGrid + " === 2", "native control center restores two columns");
+            }
+            await exec(`document.querySelector('[data-fixture-tab]').click()`);
+            if (!(await exec(`document.querySelector('#dragoncord-native-addon').hidden && ${nativeVisible}`))) throw new Error("Host settings not restored by native nav click");
+            await openCenter();
+            await exec(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`);
+            if (!(await exec(`document.querySelector('#dragoncord-native-addon').hidden && ${nativeVisible}`))) throw new Error("Escape did not restore host settings");
+            await openCenter();
+            const controls = await exec(`(() => {
+                const select = document.querySelector('[data-dc-native-option="palette"][value="glacier"]');
+                const smooth = document.querySelector('[data-dc-native-option="smooth"]');
+                const editor = document.querySelector('#fixture-input');
+                if (smooth.checked) smooth.click();
                 const caretBefore = getComputedStyle(editor).caretColor;
-                const checkbox = base.querySelector('[data-dc-native-option="smooth"]');
-                if (checkbox && !checkbox.checked) checkbox.click();
-                const caretAfter = getComputedStyle(editor).caretColor;
-                return { before, after, options: settings.length, caretBefore, caretAfter,
-                    scopedPref: document.documentElement.hasAttribute("data-dc-native-smooth") };
+                select.click(); smooth.click();
+                return {scopedPref:document.documentElement.hasAttribute('data-dc-native-smooth'),
+                    palette:document.documentElement.dataset.dcNativePalette, caretBefore, caretAfter:getComputedStyle(editor).caretColor,
+                    persisted:JSON.parse(localStorage.getItem('dragoncord.native.appearance.v1'))};
             })()`);
-            if (!toggled.options || toggled.after === toggled.before || !toggled.scopedPref ||
-                toggled.caretBefore === toggled.caretAfter) throw new Error("Native controls did not apply exact scoped CSS: " + JSON.stringify(toggled));
+            if (!controls.scopedPref || controls.palette !== "glacier" || controls.caretBefore === controls.caretAfter ||
+                controls.persisted?.palette !== "glacier" || controls.persisted?.smooth !== true) throw new Error("Visual preferences failed: " + JSON.stringify(controls));
+            await removeLayout();
+            await eventually(uiAbsent, "settings close unmounts only addon DOM");
         }
+        await addLayout("modern");
+        await eventually(`!!document.querySelector('#dc-native-settings-button')`, "reopening settings restores one entry");
+        await addLayout("modern");
+        await eventually(uiAbsent, "ambiguous duplicate settings modals are not modified");
+        await removeLayout();
+        await eventually(`document.querySelectorAll('#dc-native-settings-button').length === 1`, "only the remaining settings modal receives one entry");
+        await openCenter();
+        await exec(`(() => {
+            const previous = document.querySelector('.content_3Rvb29');
+            const replacement = previous.cloneNode(true);
+            replacement.querySelector('#dragoncord-native-addon')?.remove();
+            replacement.querySelector('[data-dc-native-hide-host-settings]')?.removeAttribute('data-dc-native-hide-host-settings');
+            previous.replaceWith(replacement);
+        })()`);
+        await eventually(`document.querySelectorAll('#dc-native-settings-button').length === 1 && document.getElementById('dragoncord-native-addon')?.hidden && ${nativeVisible}`, "native settings rerender restores host view without duplicate entries");
+        await openCenter();
+        checks.push("settings only: legacy and modern, native nav and Escape, four visual effects and persisted palette, no server entry");
+    } else {
+        await addLayout("modern");
+        await new Promise(resolve => setTimeout(resolve, 550));
+        if (!(await exec(settingsAbsent))) throw new Error("Unmodified or safe-mode fixture shows DragonCord UI");
+        checks.push("no addon in vanilla or safe mode");
+    }
+    await exec("history.pushState({}, '', '/login')");
+    await eventually(settingsAbsent, "same-document login navigation cleanup");
+    checks.push("same-document login navigation cleaned up");
+    for (const [url, label] of [[origin + "/login", "login view is untouched"], ["https://discord.com.invalid/channels/@me", "lookalike origin untouched"]]) {
+        await verifyIsolation(url);
+        await addLayout("modern");
+        await new Promise(resolve => setTimeout(resolve, 550));
+        if (!(await exec(settingsAbsent))) throw new Error("Addon mounted on forbidden route: " + label);
         checks.push(label);
     }
-    await probe(origin + "/channels/@me", expectedPatch, "trusted channels view + existing native preload");
-    await win.webContents.executeJavaScript("history.pushState({}, '', '/login')");
-    await new Promise(resolve => setTimeout(resolve, 750));
-    const onSpaLogin = await win.webContents.executeJavaScript("!!document.querySelector('#dragoncord-native-addon') || document.documentElement.hasAttribute('data-dc-native-smooth')");
-    if (onSpaLogin) throw new Error("Native panel or style remained after transition to same-document login");
-    checks.push("same-document login navigation cleaned up");
-    await probe(origin + "/login", false, "login view is untouched");
-    await probe("https://discord.com.invalid/channels/@me", false, "lookalike origin untouched");
     const wk = win.webContents.getLastWebPreferences();
     if (wk.sandbox !== true || wk.contextIsolation !== true || wk.nodeIntegration !== false || wk.webSecurity !== true) {
         throw new Error("Unexpected native host security flags");
     }
+    s.flushStorageData();
     fs.writeFileSync(report, JSON.stringify({ ok: true, checks, mainMetadata, expectedPatch, channel, electron: process.versions.electron, packaged: app.isPackaged }));
     app.exit(0);
 }).catch(error => {
@@ -90,7 +191,7 @@ app.whenReady().then(async () => {
     app.exit(1);
 });
 }
-const HOST_MAIN = "(" + fixtureHost.toString() + ")();";
+const HOST_MAIN = fixtureSettings.toString() + "\n(" + fixtureHost.toString() + ")();";
 
 async function obtainStockDistribution(scratch, supplied) {
     if (supplied) {
@@ -117,7 +218,7 @@ function safeEnv(env) {
     return Object.fromEntries(Object.entries(env).filter(([key]) => allowed.test(key)));
 }
 
-async function launchFixture(exe, scratch, name, channel, patch, { safeMode = false } = {}) {
+async function launchFixture(exe, scratch, name, channel, mode, { safeMode = false, profile, persisted } = {}) {
     const data = path.join(scratch, name);
     await fs.mkdir(data);
     const report = path.join(data, "report.json");
@@ -125,7 +226,8 @@ async function launchFixture(exe, scratch, name, channel, patch, { safeMode = fa
     if (safeMode) args.push("--dragoncord-native-safe-mode");
     const env = {
         ...safeEnv(process.env), HOME: data, USERPROFILE: data, APPDATA: data, LOCALAPPDATA: data, TEMP: data, TMP: data, TMPDIR: data,
-        DRAGONCORD_TEST_FIXTURE_REPORT: report, DRAGONCORD_TEST_FIXTURE_PATCH: String(patch), DRAGONCORD_TEST_FIXTURE_CHANNEL: channel,
+        DRAGONCORD_TEST_FIXTURE_REPORT: report, DRAGONCORD_TEST_FIXTURE_PATCH: mode, DRAGONCORD_TEST_FIXTURE_CHANNEL: channel,
+        DRAGONCORD_TEST_FIXTURE_USER_DATA: profile ?? "", DRAGONCORD_TEST_FIXTURE_PERSISTED: persisted ?? "",
     };
     const log = [];
     const result = await new Promise((resolve, reject) => {
@@ -144,7 +246,8 @@ async function launchFixture(exe, scratch, name, channel, patch, { safeMode = fa
     catch { throw new Error(`Fixture ${name} exit ${result} without report. ${log.join("\n")}`); }
     assert.equal(result, 0, `Fixture ${name}: ${outcome.error || "launch failed"}`);
     assert.equal(outcome.ok, true);
-    assert.deepEqual(outcome.checks, ["trusted channels view + existing native preload", "same-document login navigation cleaned up", "login view is untouched", "lookalike origin untouched"]);
+    assert.equal(outcome.checks.length, 4);
+    assert.deepEqual(outcome.checks.slice(1), ["same-document login navigation cleaned up", "login view is untouched", "lookalike origin untouched"]);
     assert.equal(outcome.electron, ELECTRON_VERSION);
     assert.equal(outcome.packaged, true);
     assert(path.normalize(outcome.mainMetadata.mainFile).endsWith(path.sep + "bundle.js"));
@@ -178,21 +281,26 @@ async function main() {
             });
             const before = await snapshotPathTree(host.installDir);
             const hash = await fileHash(host.archive);
-            const vanilla = await launchFixture(exe, f.root, channel + "-before", channel, false);
+            const profile = path.join(f.root, channel + "-migration-profile");
+            const vanilla = await launchFixture(exe, f.root, channel + "-before", channel, "none");
             const candidate = (await manager.scan()).find(item => item.channel === channel);
             assert.equal(candidate.status, "ready", `${channel} fixture missing: ${JSON.stringify(candidate)}`);
             assert.equal(candidate.version, version);
-            await manager.apply({ channel, version });
-            assert.equal((await manager.scan()).find(item => item.channel === channel).status, "patched");
-            const patched = await launchFixture(exe, f.root, channel + "-patched", channel, true);
+            await installAlpha5Fixture(host);
+            assert.equal((await manager.scan()).find(item => item.channel === channel).updateAvailable, true);
+            await launchFixture(exe, f.root, channel + "-alpha5", channel, "alpha5", { profile });
+            await manager.upgrade({ channel, version });
+            assert.equal((await manager.scan()).find(item => item.channel === channel).payloadRevision, 2);
+            const patched = await launchFixture(exe, f.root, channel + "-patched", channel, "current", { profile, persisted: "eclipse" });
+            await launchFixture(exe, f.root, channel + "-restarted", channel, "current", { profile, persisted: "glacier" });
             assert.equal(patched.mainMetadata.name, vanilla.mainMetadata.name);
             assert.equal(patched.mainMetadata.version, vanilla.mainMetadata.version);
-            await launchFixture(exe, f.root, channel + "-safe-mode", channel, false, { safeMode: true });
+            await launchFixture(exe, f.root, channel + "-safe-mode", channel, "none", { safeMode: true });
             await manager.remove({ channel, version });
             assert.equal(await fileHash(host.archive), hash);
             assert.deepEqual(await snapshotPathTree(host.installDir), before);
-            await launchFixture(exe, f.root, channel + "-reverted", channel, false);
-            console.log("Native fixture OK: " + channel + " / stock Electron " + patched.electron + " / original app, isolated UI, no change to protected origin and restored ASAR");
+            await launchFixture(exe, f.root, channel + "-reverted", channel, "none");
+            console.log("Native fixture OK: " + channel + " / stock Electron " + patched.electron + " / settings nav, saved Alpha 5 preferences and restart, existing preload and restored ASAR");
         }
         assert.deepEqual(await snapshotPathTree(f.roamingAppData), oldData);
     } finally { for (const fn of cleanup.reverse()) await fn(); }

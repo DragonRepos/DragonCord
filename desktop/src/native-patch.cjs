@@ -25,7 +25,13 @@ const BINARY_CAP = 512 * 1024 * 1024;
 const HEADER_CAP = 8 * 1024 * 1024;
 const MARKER = "dragoncord-native.json";
 const OWNER = "DragonCord.NativeAddOn";
-const PAYLOAD_REVISION = 1;
+const PAYLOAD_REVISION = 2;
+// Exact v2.2.0-alpha.5 shipped bytes. Verification only: never write the legacy payload.
+const LEGACY_REV1 = Object.freeze({
+  "bootstrap.cjs": Object.freeze({ bytes: 5776, sha256: "07c79e42366fa6d332446ef9e5a46d4101a1748a91fe6dcfd4b096e3f2fab891" }),
+  "panel.js": Object.freeze({ bytes: 7112, sha256: "c94950fca05be426edbb787e5d4d0c3e58245291609972f4ffbe08f826e3ec17" }),
+  "panel.css": Object.freeze({ bytes: 5461, sha256: "697e58964d96889737fec7f98f1c38b12b762b300ecd5e0f4d9515b87c3eb9bf" }),
+});
 const ORIGINAL = "app.dragoncord-original.asar";
 const PAYLOAD = Object.freeze(["bootstrap.cjs", "panel.js", "panel.css"]);
 const PATCH_FILES = Object.freeze(["package.json", ...PAYLOAD, MARKER]);
@@ -210,6 +216,10 @@ const knownFiles = async spec => new Map([
   ["package.json", Buffer.from(shellSpec(spec))],
   ...await Promise.all(PAYLOAD.map(async name => [name, await require("node:fs/promises").readFile(path.join(__dirname, "native-payload", name))])),
 ]);
+const fingerprint = bytes => ({ bytes: bytes.length, sha256: digest(bytes) });
+const knownFingerprints = async (spec, revision) => revision === 1
+  ? new Map([["package.json", fingerprint(Buffer.from(shellSpec(spec)))], ...Object.entries(LEGACY_REV1)])
+  : new Map(Array.from(await knownFiles(spec), ([name, bytes]) => [name, fingerprint(bytes)]));
 
 function pathsAt(root, version, channel) {
   const versionDir = path.join(root, "app-" + version);
@@ -233,7 +243,7 @@ async function verifiedJournal(info, version, channel) {
   let marker;
   try { marker = JSON.parse(await fsp.readFile(markerFile, "utf8")); }
   catch { throw conflict("El registro existente de DragonCord no es reconocible."); }
-  if (marker?.owner !== OWNER || marker.schema !== 1 || marker.payloadRevision !== PAYLOAD_REVISION || marker.channel !== channel || marker.version !== version ||
+  if (marker?.owner !== OWNER || marker.schema !== 1 || ![1, PAYLOAD_REVISION].includes(marker.payloadRevision) || marker.channel !== channel || marker.version !== version ||
       !marker.original || !Number.isSafeInteger(marker.original.bytes) || marker.original.bytes <= 0 ||
       marker.original.bytes > ARCHIVE_CAP || !SHA.test(marker.original.sha256) || !marker.package) {
     throw conflict("Ya existe una carpeta de arranque ajena o modificada. No se sobrescribirá.");
@@ -246,10 +256,10 @@ async function verifiedJournal(info, version, channel) {
   const spec = await readDiscordPackage(active);
   checkIdentity(spec, channel, version);
   if (JSON.stringify(marker.package) !== JSON.stringify(spec)) throw conflict("El registro de este complemento no coincide con el paquete original.");
-  const known = await knownFiles(spec);
-  for (const [file, bytes] of known) {
+  const known = await knownFingerprints(spec, marker.payloadRevision);
+  for (const [file, expected] of known) {
     const candidate = await fileDigest(path.join(info.addOn, file), 256 * 1024);
-    if (candidate.bytes !== bytes.length || candidate.sha256 !== digest(bytes)) {
+    if (candidate.bytes !== expected.bytes || candidate.sha256 !== expected.sha256) {
       throw conflict("La instalación del complemento ha cambiado. No se borrarán archivos ajenos.");
     }
   }
@@ -300,9 +310,11 @@ async function removeVerifiedPayload(info, journal) {
       const filename = path.join(moved, name);
       await checked(filename, "isFile");
       if (name !== MARKER) {
-        const bytes = journal.known.get(name);
+        const expected = journal.known.get(name);
         const actual = await fileDigest(filename, 256 * 1024);
-        if (!bytes || actual.sha256 !== digest(bytes)) throw conflict("No se borrarán archivos que hayan cambiado.");
+        if (!expected || actual.bytes !== expected.bytes || actual.sha256 !== expected.sha256) {
+          throw conflict("No se borrarán archivos que hayan cambiado.");
+        }
       } else {
         const stored = JSON.parse(await fsp.readFile(filename, "utf8"));
         if (JSON.stringify(stored) !== JSON.stringify(journal.marker)) throw conflict("No se borrará un registro modificado.");
@@ -421,20 +433,110 @@ function createNativePatchManager({ localAppData = process.env.LOCALAPPDATA, pla
     await scanConflicts(info);
     if (await lstat(info.addOn)) return verifiedJournal(info, version, channel);
     if (await lstat(info.backup)) throw conflict("Hay un respaldo sin su registro. No se sobrescribirá.");
-    const exe = await inspectBinary(info.exe);
     const spec = await readDiscordPackage(info.archive);
     checkIdentity(spec, channel, version);
-    let signed = false;
-    try { signed = await verifyPublisher({ executable: info.exe, channel, version }); } catch { /* fail closed */ }
-    if (!signed || !sameFile(exe, await checked(info.exe, "isFile"))) {
-      throw unsupported("No se pudo confirmar la firma oficial del ejecutable de Discord.");
-    }
+    const exe = await verifyInstallBinary(info, channel, version);
     return { status: "ready", spec, exe, original: requireStock(await fileDigest(info.archive)) };
   }
   async function requireClosed(channel) {
     let closed = false;
     try { closed = await checkClosed({ exeName: CHANNELS[channel].exe, channel }); } catch { /* fail closed */ }
     if (!closed) throw new PatchError("running", "Cierra Discord por completo, también desde la bandeja del sistema, y vuelve a intentar.");
+  }
+  async function restoreOriginal({ info, channel }, journal) {
+    await requireClosed(channel);
+    await verifyResources(info);
+    // Restore stock first: the original keeps boot priority if later cleanup fails.
+    if (!journal.archive) {
+      if (!sameFile(journal.backup, await checked(info.backup, "isFile"))) throw conflict("El original cambió durante la restauración.");
+      await fsp.link(info.backup, info.archive);
+    }
+    const restored = await checked(info.archive, "isFile");
+    if (!sameFile(restored, journal.rawArchive.stat)) throw conflict("La restauración no coincide con el archivo original.");
+    if (journal.backup) {
+      if (!sameFile(restored, await checked(info.backup, "isFile"))) throw conflict("Hay dos respaldos distintos; se conservan ambos.");
+      await fsp.unlink(info.backup);
+    }
+    await removeVerifiedPayload(info, journal);
+  }
+  async function verifyInstallBinary(info, channel, version) {
+    const exe = await inspectBinary(info.exe);
+    let signed = false;
+    try { signed = await verifyPublisher({ executable: info.exe, channel, version }); } catch { /* fail closed */ }
+    if (!signed || !sameFile(exe, await checked(info.exe, "isFile"))) throw unsupported("No se pudo confirmar la firma oficial de Discord.");
+    return exe;
+  }
+  const enqueue = task => {
+    const operation = queue.then(task);
+    queue = operation.catch(() => {});
+    return operation;
+  };
+  const installCurrent = (value, upgrade) => enqueue(async () => {
+    const selected = selection(value);
+    const { info, channel, version } = selected;
+    await requireCurrent(selected);
+    await requireClosed(channel);
+    let state = await inspect(selected);
+    const legacy = state.marker?.payloadRevision === 1;
+    if (upgrade && !legacy) throw conflict("El parche anterior ya no está presente. Vuelve a detectar la versión activa.");
+    if (legacy) {
+      if (!upgrade) throw conflict("Usa Actualizar parche para sustituir la revisión anterior.");
+      // Revalidate the stock binary before changing any legacy installation. Restore the
+      // verified original first, and then use the same gated path as a fresh application.
+      requireStock(state.rawArchive);
+      await verifyInstallBinary(info, channel, version);
+      await requireCurrent(selected);
+      await restoreOriginal(selected, state);
+      await requireCurrent(selected);
+      await requireClosed(channel);
+      state = await inspect(selected);
+      if (state.status !== "ready") throw conflict("Discord cambió después de restaurar su arranque original. Vuelve a detectar.");
+    }
+    if (state.status === "patched") return { changed: false, status: "patched", channel, version };
+    if (state.status === "ready") {
+      const original = state.original;
+      if (!sameFile(original.stat, await checked(info.archive, "isFile"))) throw conflict("El original cambió durante la preparación.");
+      if (!sameFile(state.exe, await checked(info.exe, "isFile"))) throw conflict("Discord cambió durante la preparación.");
+      await requireClosed(channel);
+      await verifyResources(info);
+      await preparePayload(info, state.spec, original, channel, version);
+      state = await verifiedJournal(info, version, channel);
+      requireStock(state.rawArchive);
+    } else {
+      // A prepared record is recoverable, but applying it still checks current security and publisher.
+      requireStock(state.rawArchive);
+      await verifyInstallBinary(info, channel, version);
+    }
+    // The ASAR still wins up to this point. Exclusive links never replace a file made by an updater.
+    let backedUp = !!state.backup;
+    try {
+      await requireClosed(channel);
+      await verifyResources(info);
+      if (await launcherMode(info.root) === "phoenix") throw unsupported("Discord cambió a Phoenix. Se conserva intacto.");
+      if (!sameFile(state.archive, await checked(info.archive, "isFile"))) throw conflict("Discord cambió durante la preparación.");
+      if (!backedUp) { await fsp.link(info.archive, info.backup); backedUp = true; }
+      if (!sameFile(state.archive, await checked(info.backup, "isFile")) ||
+          !sameFile(state.archive, await checked(info.archive, "isFile"))) throw conflict("No se pudo verificar el respaldo original.");
+      await fsp.unlink(info.archive);
+    } catch (error) {
+      if (backedUp) {
+        const source = await lstat(info.archive);
+        const backup = await lstat(info.backup);
+        if (source && sameFile(source, backup) && sameFile(source, state.archive)) await fsp.unlink(info.backup).catch(() => {});
+      }
+      // If cleanup is interrupted, the original still boots and a prepared record can be removed.
+      throw error;
+    }
+    return { changed: true, status: "patched", channel, version };
+  });
+  async function requireCurrent({ info, channel, version }) {
+    const versions = await versionFolders(channel);
+    if (await launcherMode(info.root) === "phoenix") throw unsupported("Discord usa Phoenix. DragonCord no cambia el lanzador.");
+    const live = (await Promise.all(versions.map(async candidate => {
+      const folder = pathsAt(info.root, candidate, channel);
+      return await lstat(folder.exe) && await lstat(folder.resources) ? candidate : null;
+    }))).find(Boolean);
+    if (version !== live) throw conflict("Discord se actualizó o cambió. Vuelve a detectar la versión activa.");
   }
   return Object.freeze({
     async scan() {
@@ -454,7 +556,10 @@ function createNativePatchManager({ localAppData = process.env.LOCALAPPDATA, pla
                 const details = await inspect({ info, channel, version });
                 result.status = details.status;
                 result.reason = "";
-                if (details.marker) result.payloadRevision = details.marker.payloadRevision;
+                if (details.marker) {
+                  result.payloadRevision = details.marker.payloadRevision;
+                  if (result.payloadRevision === 1) result.updateAvailable = true;
+                }
               } catch (error) {
                 result.status = error instanceof PatchError ? error.code : "conflict";
                 result.reason = error instanceof PatchError ? error.message : "No se pudo verificar la instalación.";
@@ -472,6 +577,7 @@ function createNativePatchManager({ localAppData = process.env.LOCALAPPDATA, pla
             if (["patched", "prepared"].includes(result.status)) result.recovery.unshift({ version: result.version,
               status: result.status, payloadRevision: result.payloadRevision });
             result.status = "unsupported";
+            delete result.updateAvailable;
             result.reason = "Discord usa el lanzador Phoenix. Este complemento solo admite el cliente Electron clásico y no cambiará tu lanzador.";
           }
         } catch (error) {
@@ -481,90 +587,20 @@ function createNativePatchManager({ localAppData = process.env.LOCALAPPDATA, pla
         return result;
       }));
     },
-    apply(value) {
-      const operation = queue.then(async () => {
-        const selected = selection(value);
-        const { info, channel, version } = selected;
-        const versions = await versionFolders(channel);
-        if (await launcherMode(info.root) === "phoenix") throw unsupported("Discord usa Phoenix. DragonCord no cambia el lanzador.");
-        const live = (await Promise.all(versions.map(async candidate => {
-          const folder = pathsAt(info.root, candidate, channel);
-          return await lstat(folder.exe) && await lstat(folder.resources) ? candidate : null;
-        }))).find(Boolean);
-        if (version !== live) throw conflict("Discord se actualizó o cambió. Vuelve a detectar la versión activa.");
-        await requireClosed(channel);
-        let state = await inspect(selected);
-        if (state.status === "patched") return { changed: false, status: "patched", channel, version };
-        if (state.status === "ready") {
-          const original = state.original;
-          if (!sameFile(original.stat, await checked(info.archive, "isFile"))) throw conflict("El original cambió durante la preparación.");
-          if (!sameFile(state.exe, await checked(info.exe, "isFile"))) throw conflict("Discord cambió durante la preparación.");
-          await requireClosed(channel);
-          await verifyResources(info);
-          await preparePayload(info, state.spec, original, channel, version);
-          state = await verifiedJournal(info, version, channel);
-          requireStock(state.rawArchive);
-        } else {
-          // A prepared record is recoverable, but applying it still checks current security and publisher.
-          requireStock(state.rawArchive);
-          const exe = await inspectBinary(info.exe);
-          let signed = false;
-          try { signed = await verifyPublisher({ executable: info.exe, channel, version }); } catch { /* fail closed */ }
-          if (!signed || !sameFile(exe, await checked(info.exe, "isFile"))) throw unsupported("No se pudo confirmar la firma oficial de Discord.");
-        }
-        // The ASAR still wins up to this point. Exclusive links never replace a file made by an updater.
-        let backedUp = !!state.backup;
-        try {
-          await requireClosed(channel);
-          await verifyResources(info);
-          if (await launcherMode(info.root) === "phoenix") throw unsupported("Discord cambió a Phoenix. Se conserva intacto.");
-          if (!sameFile(state.archive, await checked(info.archive, "isFile"))) throw conflict("Discord cambió durante la preparación.");
-          if (!backedUp) { await fsp.link(info.archive, info.backup); backedUp = true; }
-          if (!sameFile(state.archive, await checked(info.backup, "isFile")) ||
-              !sameFile(state.archive, await checked(info.archive, "isFile"))) throw conflict("No se pudo verificar el respaldo original.");
-          await fsp.unlink(info.archive);
-        } catch (error) {
-          if (backedUp) {
-            const source = await lstat(info.archive);
-            const backup = await lstat(info.backup);
-            if (source && sameFile(source, backup) && sameFile(source, state.archive)) await fsp.unlink(info.backup).catch(() => {});
-          }
-          // If cleanup is interrupted, the original still boots and a prepared record can be removed.
-          throw error;
-        }
-        return { changed: true, status: "patched", channel, version };
-      });
-      queue = operation.catch(() => {});
-      return operation;
-    },
-    remove(value) {
-      const operation = queue.then(async () => {
-        const { info, channel, version } = selection(value);
-        await requireClosed(channel);
-        await verifyResources(info);
-        if (!(await lstat(info.addOn)) && !(await lstat(info.backup)) && await lstat(info.archive)) {
-          return { changed: false, status: "ready", channel, version };
-        }
-        const journal = await verifiedJournal(info, version, channel);
-        await requireClosed(channel);
-        await verifyResources(info);
-        // Restore the original app.asar first: even if subsequent cleanup fails, the official startup wins.
-        if (!journal.archive) {
-          if (!sameFile(journal.backup, await checked(info.backup, "isFile"))) throw conflict("El original cambió durante la restauración.");
-          await fsp.link(info.backup, info.archive);
-        }
-        const restored = await checked(info.archive, "isFile");
-        if (!sameFile(restored, journal.rawArchive.stat)) throw conflict("La restauración no coincide con el archivo original.");
-        if (journal.backup) {
-          if (!sameFile(restored, await checked(info.backup, "isFile"))) throw conflict("Hay dos respaldos distintos; se conservan ambos.");
-          await fsp.unlink(info.backup);
-        }
-        await removeVerifiedPayload(info, journal);
-        return { changed: true, status: "ready", channel, version };
-      });
-      queue = operation.catch(() => {});
-      return operation;
-    },
+    apply: value => installCurrent(value, false),
+    upgrade: value => installCurrent(value, true),
+    remove: value => enqueue(async () => {
+      const selected = selection(value);
+      const { info, channel, version } = selected;
+      await requireClosed(channel);
+      await verifyResources(info);
+      if (!(await lstat(info.addOn)) && !(await lstat(info.backup)) && await lstat(info.archive)) {
+        return { changed: false, status: "ready", channel, version };
+      }
+      const journal = await verifiedJournal(info, version, channel);
+      await restoreOriginal(selected, journal);
+      return { changed: true, status: "ready", channel, version };
+    }),
   });
 }
 

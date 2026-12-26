@@ -23,7 +23,7 @@
     return item;
   };
   const action = (label, kind, row) => {
-    const button = create("button", kind === "apply" ? "primary-button" : "outline-button", label);
+    const button = create("button", kind !== "remove" ? "primary-button" : "outline-button", label);
     button.type = "button";
     button.disabled = busy;
     button.addEventListener("click", async () => {
@@ -51,8 +51,10 @@
       const status = statuses[row.status] ?? "Estado no reconocido";
       item.append(create("p", "system-copy", status + (row.payloadRevision && row.status === "patched" ? " · Complemento rev. " + row.payloadRevision : "")));
       if (row.reason) item.append(create("p", "system-copy", row.reason));
+      if (row.updateAvailable) item.append(create("p", "system-copy", "Actualiza el parche de Alpha 5 para mover DragonCord a Ajustes de usuario. Se mantienen tus preferencias."));
       const buttons = create("div", "field-row");
-      if (row.status === "ready" || row.status === "prepared") buttons.append(action(
+      if (row.updateAvailable) buttons.append(action("Actualizar parche", "upgrade", row));
+      else if (row.status === "ready" || row.status === "prepared") buttons.append(action(
         row.status === "prepared" ? "Completar parche" : row.recovery?.length ? "Aplicar a la nueva versión" : "Aplicar parche", "apply", row));
       if (row.status === "patched" || row.status === "prepared") buttons.append(action("Retirar parche", "remove", row));
       if (buttons.childElementCount) item.append(buttons);

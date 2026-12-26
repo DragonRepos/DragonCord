@@ -142,4 +142,28 @@ async function snapshotPathTree(root) {
     return result;
 }
 
-module.exports = { createFixture, makeHost, fixtureExecutable, fileHash, snapshotPathTree, packASAR };
+// Exact Alpha 5 payload snapshots (a89f1a2f), test-only and not packaged in DragonCord.
+async function installAlpha5Fixture(host, { prepared = false } = {}) {
+    const { readDiscordPackage } = require("../src/native-patch.cjs");
+    const { channel, version, resources, archive } = host;
+    const folder = path.join(resources, "app");
+    const backup = path.join(resources, "app.dragoncord-original.asar");
+    const spec = await readDiscordPackage(archive);
+    const original = { bytes: (await fs.stat(archive)).size, sha256: await fileHash(archive) };
+    await fs.mkdir(folder);
+    for (const name of ["bootstrap.cjs", "panel.js", "panel.css"]) {
+        await fs.copyFile(path.join(__dirname, "fixtures", "native-rev1", name), path.join(folder, name));
+    }
+    await fs.writeFile(path.join(folder, "package.json"), JSON.stringify({
+        name: spec.name, ...(spec.productName ? { productName: spec.productName } : {}),
+        ...(spec.version ? { version: spec.version } : {}), main: "bootstrap.cjs", private: true,
+    }) + "\n");
+    await fs.writeFile(path.join(folder, "dragoncord-native.json"), JSON.stringify({
+        owner: "DragonCord.NativeAddOn", schema: 1, payloadRevision: 1, channel, version, package: spec, original,
+    }) + "\n");
+    await fs.link(archive, backup);
+    if (!prepared) await fs.unlink(archive);
+    return { folder, backup };
+}
+
+module.exports = { createFixture, makeHost, fixtureExecutable, fileHash, snapshotPathTree, packASAR, installAlpha5Fixture };

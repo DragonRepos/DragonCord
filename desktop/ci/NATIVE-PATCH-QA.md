@@ -27,7 +27,13 @@ after removal. HTTPS in this harness is intercepted entirely locally;
 neither real Discord content nor existing credentials are involved.
 The original CJS entry, relative loading, sandboxed preload, identity,
 login/other-origin exclusion, actual controls/scoped CSS, and original
-file bytes must stay correct.
+file bytes must stay correct. For both fixture channels it runs the exact
+prior Alpha 5 payload, saves a local appearance preference, updates to rev. 2,
+checks settings-only placement in contemporary and legacy User Settings DOMs,
+checks restoration and keyboard behavior, and restarts the same disposable
+profile. It rejects server settings and ambiguous/unknown layouts. The current
+modal class grouping was cross-checked against the vendor's public stylesheet;
+these fixture DOMs are not authenticated Discord sessions.
 
 The **CI-only official layout** test fetches only the pinned public Windows
 Stable 1.0.9275 and Canary 1.0.1445 direct vendor assets. It verifies exact
