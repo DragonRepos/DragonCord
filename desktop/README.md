@@ -9,9 +9,18 @@ DragonCord es un proyecto no oficial. Esta edición Genesis para PC reúne la in
 3. Inicia sesión en la pantalla oficial, igual que en un navegador. Puedes usar el QR de Discord o el flujo que muestre Discord Web. Si un método externo no está disponible en la sesión integrada, usa la aplicación oficial o el botón **Abrir Discord en navegador**.
 4. Abre **Studio**, elige una paleta y pulsa **Guardar apariencia**. Los cambios de Discord solo se aplican si **Aplicar paleta en Discord Web** está activado.
 
-Los accesos de DragonDock son **Inicio**, **Chat**, **Voz**, **Perfiles** y **Studio**. Chats, envío de mensajes, llamadas, cámara, participantes y perfiles siguen funcionando a través de Discord Web. Para ver tus contactos, abre **Perfiles → Amigos**. Para llamar, usa los controles que muestra Discord y acepta el permiso de micrófono o cámara cuando el sistema lo pida. La reproducción de audio y los dispositivos también dependen de la configuración de Windows.
+Los accesos de DragonDock son **Inicio**, **Chat**, **Voz**, **Perfiles**, **Studio**, **Plugins** y **Centro**. Chats, envío de mensajes, llamadas, cámara, participantes y perfiles siguen funcionando a través de Discord Web. Para ver tus contactos, abre **Perfiles → Amigos**. Para llamar, usa los controles que muestra Discord y acepta el permiso de micrófono o cámara cuando el sistema lo pida. La reproducción de audio y los dispositivos también dependen de la configuración de Windows.
 
-No incluye los plugins Android, sincronización entre PC y móvil, reemplazo de controles de Discord, notificaciones de escritorio, compartir pantalla ni actualizaciones automáticas de PC en esta primera edición. Los enlaces a ventanas externas se bloquean en el espacio integrado. Cambiar a **Amigos** o recargar Discord en el menú superior vuelve a cargar la página; hazlo fuera de una llamada si quieres evitar interrupciones.
+## Plugins, apariencia y mantenimiento
+
+- **Plugins → DragonStore**: busca los 362 plugins integrados de Android por nombre, categoría o compatibilidad. «Para PC» contiene solo las adaptaciones implementadas en esta edición; «Pendientes» y «No compatibles» son inventario y no se pueden activar. El registro no instala ni ejecuta plugins Android, externos, paquetes Vendetta, JavaScript o CSS pegados.
+- Los **plugins de Discord Web** usan cambios visuales reversibles sobre la interfaz disponible. No se aplican al login ni a otras rutas desconocidas. Si Discord modifica sus selectores, algunos efectos pueden dejar de verse sin alterar la sesión. Las herramientas de texto funcionan únicamente con lo que introduces explícitamente y no envían nada.
+- **Centro → DragonThemes** incluye las paletas locales; activa ThemeLibrary para desbloquear las once adaptadas de Android, y QuickThemeSwitcher para elegir desde la barra. **Fuentes** permite usar seis familias locales con alternativas del sistema. **Studio** sigue sirviendo para editar tus colores y bordes.
+- **DragonBoost** mide el tiempo desde el inicio del módulo principal hasta cargar la interfaz, y el de la última navegación de Discord Web que terminó. No mide la velocidad de inicio de sesión, RAM ni FPS. **DragonGuard** muestra el aislamiento y los permisos de esta sesión.
+- **DragonRecovery** pausa complementos y estilos web, sin modificar la sesión. Puedes restablecer las activaciones y opciones conservando las notas y enlaces guardados. La copia de ajustes exporta/importa solo apariencia y activaciones/opciones compatibles en JSON: no incluye rutas, notas, credenciales ni datos de Discord.
+- Mira [el mapa de compatibilidad](MOBILE-PARITY.md) para saber qué no se puede portar directamente y qué queda pendiente.
+
+No incluye sincronización entre PC y móvil, reemplazo de controles de Discord, notificaciones de escritorio, compartir pantalla ni actualizaciones automáticas de PC en esta edición. Los enlaces a ventanas externas se bloquean en el espacio integrado. Cambiar a **Amigos** o recargar Discord en el menú superior vuelve a cargar la página; hazlo fuera de una llamada si quieres evitar interrupciones.
 
 ## Privacidad y vuelta al aspecto oficial
 

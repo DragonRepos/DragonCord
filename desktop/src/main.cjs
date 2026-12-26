@@ -1,15 +1,18 @@
 "use strict";
 
+const startedAt = performance.now();
+
 const { app, BrowserWindow, WebContentsView, dialog, ipcMain, protocol, session, shell } = require("electron");
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const {
-  DISCORD_ORIGIN, DISCORD_HOME, SHELL_URL, ACCOUNT_HREF, PRESETS, DEFAULT_APPEARANCE,
-  discordURL, bookmarkRoute, hostDocument, routeLabel, appearance, preferences, label,
-  recentVisit, navigateSection, palette, discordCSS, resolveSelfTestReport,
+  DISCORD_ORIGIN, DISCORD_HOME, SHELL_URL, ACCOUNT_HREF, PRESETS, THEME_NAMES, TYPEFACES, DEFAULT_APPEARANCE,
+  discordURL, bookmarkRoute, messageBookmarkRoute, hostDocument, routeLabel, appearance, preferences, label,
+  recentVisit, navigateSection, desktopSettingsBackup, restoreDesktopSettings, palette, discordCSS, resolveSelfTestReport,
 } = require("./model.cjs");
+const { P, catalog, pluginPrefs, pluginOption, isEnabled, isSupported, activePlugins, cleanText, pluginStyles, invokeTool } = require("./plugins.cjs");
 
 const hasSwitch = name => process.argv.includes("--" + name) || app.commandLine.hasSwitch(name);
 const selfTest = hasSwitch("self-test");
@@ -34,11 +37,11 @@ const TEST_URL = "dragoncord-test://fixture/index.html";
 const SHELL_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'; connect-src 'none'; object-src 'none'";
 const MIME = new Map([
   ["/index.html", "text/html; charset=utf-8"], ["/app.js", "text/javascript; charset=utf-8"],
-  ["/app.css", "text/css; charset=utf-8"], ["/dragoncord.png", "image/png"],
+  ["/app.css", "text/css; charset=utf-8"], ["/plugins.js", "text/javascript; charset=utf-8"], ["/plugins.css", "text/css; charset=utf-8"], ["/dragoncord.png", "image/png"],
 ]);
 const HOST_TABS = new Set(["chat", "voice", "profiles"]);
-const MAX_SETTING_BYTES = 64 * 1024;
-const SUPPORT = Object.freeze({ app: "DragonCord", vendor: "DragonCord contributors", official: DISCORD_ORIGIN });
+const MAX_SETTING_BYTES = 128 * 1024;
+const elapsed = start => Math.max(0, Math.round((performance.now() - start) * 10) / 10);
 
 let singleInstance = false;
 try {
@@ -79,12 +82,20 @@ let hostStatus = "idle";
 let hostResponseCode = 0;
 let lastHostRoute = null;
 let hostNotice = "";
-let themeDisabled = process.argv.includes("--safe-mode");
+let themeDisabled = hasSwitch("safe-mode");
 let insertedCssKey = null;
 let themeQueue = Promise.resolve();
 let saveQueue = Promise.resolve();
 let navigationGeneration = 0;
 let cssApplied = false;
+let pluginsCssApplied = false;
+let startupMs = null;
+let hostLoadStarted = null;
+let hostLoadMs = null;
+const active = id => !themeDisabled && isEnabled(prefs.plugins, P(id));
+const keepRecents = () => prefs.recentEnabled || active("recent-channel-switcher") || active("recent-dm-switcher");
+const curtain = () => active("privacy-curtain") && hostStatus === "workspace" && HOST_TABS.has(page) && !!window && !window.isDestroyed() && !window.isFocused();
+const normalizedPlugins = data => pluginPrefs(data, bookmarkRoute, messageBookmarkRoute);
 let persistError = false;
 
 function settingsPath() { return path.join(app.getPath("userData"), "workspace.json"); }
@@ -100,6 +111,7 @@ async function readSettings() {
 function saveSettings() {
   const snapshot = JSON.stringify(preferences(prefs), null, 2) + "\n";
   saveQueue = saveQueue.catch(() => {}).then(async () => {
+    if (Buffer.byteLength(snapshot, "utf8") > MAX_SETTING_BYTES) { persistError = true; return false; }
     const filename = settingsPath();
     const temporary = filename + ".pending";
     await fsp.mkdir(path.dirname(filename), { recursive: true, mode: 0o700 });
@@ -133,7 +145,21 @@ function state() {
     route: lastHostRoute, routeKind: lastHostRoute ? routeLabel(lastHostRoute) : "",
     favorites: prefs.favorites, recents: prefs.recentEnabled ? recents.map(route => ({ route, name: routeLabel(route) })) : [],
     recentEnabled: prefs.recentEnabled, appearance: prefs.appearance, palette: palette(prefs.appearance),
-    presets: PRESETS, safeMode: themeDisabled, cssApplied,
+    presets: PRESETS, themeNames: THEME_NAMES, typefaces: TYPEFACES, safeMode: themeDisabled, cssApplied,
+    plugins: {
+      enabled: prefs.plugins.enabled, active: activePlugins(prefs.plugins, themeDisabled), options: prefs.plugins.options,
+      hostCss: pluginsCssApplied, curtain: curtain(),
+      currentNote: lastHostRoute && active("channel-notes") ? prefs.plugins.notes[lastHostRoute] ?? "" : "",
+      bookmarks: active("bookmarks") ? prefs.plugins.bookmarks : [],
+      recentChannels: active("recent-channel-switcher") ? recents.filter(route => !route.startsWith("/channels/@me/")).map(route => ({ route, name: routeLabel(route) })) : [],
+      recentDms: active("recent-dm-switcher") ? recents.filter(route => route.startsWith("/channels/@me/")).map(route => ({ route, name: routeLabel(route) })) : [],
+      metrics: { startupMs, hostLoadMs },
+    },
+    guard: {
+      sandbox: SAFE.sandbox, contextIsolation: SAFE.contextIsolation, nodeIntegration: SAFE.nodeIntegration,
+      liveHost: live && discordURL(wc.getURL()) ? DISCORD_ORIGIN : null, screenCaptureAllowed: false,
+      isolatedSession: !live || wc.session !== window?.webContents.session,
+    },
     allowedMedia: { audio: allowedMedia.has("audio"), video: allowedMedia.has("video") },
     history: { back: history?.canGoBack() ?? false, forward: history?.canGoForward() ?? false },
     version: app.getVersion(), persistError,
@@ -249,14 +275,14 @@ function reflow() {
     x: rail + 15, y: 82, width: Math.max(100, bounds.width - rail - 30),
     height: Math.max(100, bounds.height - 126),
   });
-  view.setVisible(HOST_TABS.has(page) && hostStatus !== "error");
+  view.setVisible(HOST_TABS.has(page) && hostStatus !== "error" && !curtain());
 }
 
 function updateDocument(url, remember) {
   const document = selfTest && url === TEST_URL ? "workspace" : hostDocument(url);
   hostStatus = document === "blocked" ? "error" : document;
   lastHostRoute = bookmarkRoute(url);
-  if (remember && prefs.recentEnabled && lastHostRoute) recents = recentVisit(recents, lastHostRoute);
+  if (remember && keepRecents() && lastHostRoute) recents = recentVisit(recents, lastHostRoute);
   if (document === "login") {
     // A login/logout or account-switch flow must not carry device grants into the next session.
     allowedMedia.clear();
@@ -275,21 +301,27 @@ function applyTheme() {
     const url = wc.getURL();
     const key = insertedCssKey;
     cssApplied = false;
+    pluginsCssApplied = false;
     insertedCssKey = null;
     if (key) await wc.removeInsertedCSS(key).catch(() => {});
     if (wc.isDestroyed() || token !== navigationGeneration || url !== wc.getURL()) return;
-    if (!themeDisabled && prefs.appearance.hostTheme && (hostDocument(url) === "workspace" || (selfTest && url === TEST_URL))) {
+    if (!themeDisabled && (hostDocument(url) === "workspace" || (selfTest && url === TEST_URL))) {
+      const base = prefs.appearance.hostTheme ? discordCSS(prefs.appearance) : "";
+      const plugins = pluginStyles(prefs.plugins, themeDisabled, palette(prefs.appearance));
+      if (!base && !plugins) { publishState(); return; }
       try {
-        const handle = await wc.insertCSS(discordCSS(prefs.appearance), { cssOrigin: "user" });
+        const handle = await wc.insertCSS([base, plugins].filter(Boolean).join("\n"), { cssOrigin: "user" });
         if (wc.isDestroyed()) return;
         if (token !== navigationGeneration || url !== wc.getURL()) await wc.removeInsertedCSS(handle).catch(() => {});
         else {
-          cssApplied = true;
+          cssApplied = Boolean(base);
+          pluginsCssApplied = Boolean(plugins);
           insertedCssKey = handle;
         }
       } catch {
         // Keep the original site usable if its document or renderer changes during styling.
         cssApplied = false;
+        pluginsCssApplied = false;
       }
     }
     publishState();
@@ -300,7 +332,7 @@ function applyTheme() {
 function loadHost(route = DISCORD_HOME) {
   const wc = contents();
   if (!wc || wc.isDestroyed()) return;
-  const href = selfTest ? TEST_URL : DISCORD_ORIGIN + (bookmarkRoute(route) ?? DISCORD_HOME);
+  const href = selfTest ? TEST_URL : DISCORD_ORIGIN + (messageBookmarkRoute(route) ?? bookmarkRoute(route) ?? DISCORD_HOME);
   hostStatus = "loading";
   hostResponseCode = 0;
   hostNotice = "";
@@ -328,8 +360,10 @@ function ensureView() {
     const same = event.isSameDocument ?? isSameDocument;
     if (main === false || same) return;
     navigationGeneration++;
+    hostLoadStarted = performance.now();
     insertedCssKey = null;
     cssApplied = false;
+    pluginsCssApplied = false;
     hostNotice = "";
     hostStatus = "loading";
     publishState();
@@ -342,10 +376,15 @@ function ensureView() {
     if ((event.isMainFrame ?? isMainFrame) !== false) updateDocument(event.url ?? url, true);
   });
   wc.on("dom-ready", () => updateDocument(wc.getURL(), false));
-  wc.on("did-finish-load", () => updateDocument(wc.getURL(), false));
+  wc.on("did-finish-load", () => {
+    if (hostLoadStarted !== null) hostLoadMs = elapsed(hostLoadStarted);
+    hostLoadStarted = null;
+    updateDocument(wc.getURL(), false);
+  });
   wc.on("did-stop-loading", publishState);
   wc.on("did-fail-load", (_event, code, _description, _url, isMainFrame) => {
     if (!isMainFrame || code === -3) return;
+    hostLoadStarted = null;
     hostStatus = "error";
     hostNotice = "Discord no pudo cargar. Comprueba tu conexión o abre el sitio en tu navegador.";
     reflow();
@@ -354,8 +393,19 @@ function ensureView() {
   wc.on("render-process-gone", () => {
     hostStatus = "error";
     hostNotice = "La página se cerró inesperadamente. Puedes volver a cargarla sin perder los ajustes.";
+    hostLoadStarted = null;
     cssApplied = false;
+    pluginsCssApplied = false;
     reflow();
+    publishState();
+  });
+  wc.on("before-input-event", (event, input) => {
+    if (hostStatus !== "workspace" || input.type !== "keyDown" || !input.alt || input.control || input.shift || input.meta) return;
+    const target = input.key === "6" ? "plugins" : input.key === "7" ? "system" : null;
+    if (!target) return;
+    event.preventDefault();
+    openSection(target);
+    window?.webContents.focus();
     publishState();
   });
   reflow();
@@ -376,7 +426,93 @@ function openSection(key, route) {
 
 function installActions() {
   handle("state", () => state());
+  handle("plugin-catalog", catalog);
   handle("navigate", key => openSection(key));
+  handle("plugin-toggle", async value => {
+    if (!isSupported(value?.id) || typeof value.enabled !== "boolean" || (value.enabled && themeDisabled)) return state();
+    const enabled = prefs.plugins.enabled.filter(id => id !== value.id);
+    if (value.enabled) enabled.push(value.id);
+    prefs.plugins = normalizedPlugins({ ...prefs.plugins, enabled });
+    if (!keepRecents()) recents = [];
+    reflow();
+    await saveSettings();
+    await applyTheme();
+    return state();
+  });
+  handle("plugin-option", async value => {
+    const selection = pluginOption(value?.id, value?.value);
+    if (!selection || themeDisabled || !isEnabled(prefs.plugins, value.id)) return state();
+    prefs.plugins = normalizedPlugins({ ...prefs.plugins, options: { ...prefs.plugins.options, [value.id]: selection } });
+    await saveSettings();
+    await applyTheme();
+    return state();
+  });
+  handle("settings-export", () => desktopSettingsBackup(prefs));
+  handle("settings-restore", async raw => {
+    const restored = restoreDesktopSettings(raw, prefs);
+    if (!restored) return { ok: false };
+    prefs = restored;
+    if (!keepRecents()) recents = [];
+    reflow();
+    await saveSettings();
+    await applyTheme();
+    return { ok: true, persisted: !persistError };
+  });
+  handle("plugin-reset", async () => {
+    prefs.plugins = normalizedPlugins({ ...prefs.plugins, enabled: [], options: {} });
+    if (!keepRecents()) recents = [];
+    reflow();
+    await saveSettings();
+    await applyTheme();
+    return state();
+  });
+  handle("plugin-note", async input => {
+    const route = bookmarkRoute(input?.route);
+    if (!route || route !== lastHostRoute || !active("channel-notes") || typeof input.text !== "string") return state();
+    const notes = { ...prefs.plugins.notes };
+    delete notes[route];
+    const text = cleanText(input.text, 700);
+    prefs.plugins = normalizedPlugins({ ...prefs.plugins, notes: text ? { [route]: text, ...notes } : notes });
+    await saveSettings();
+    return state();
+  });
+  handle("plugin-bookmark", async input => {
+    const route = messageBookmarkRoute(input?.route);
+    if (!route || !active("bookmarks")) return state();
+    const found = prefs.plugins.bookmarks.some(item => item.route === route);
+    if (input.action === "open" && found) return openSection("chat", route);
+    if (input.action !== "remove" && input.action !== "add") return state();
+    if (input.action === "remove" && !found) return state();
+    const entries = prefs.plugins.bookmarks.filter(item => item.route !== route);
+    const name = label(input.name);
+    if (input.action === "add" && !name) return state();
+    prefs.plugins = normalizedPlugins({ ...prefs.plugins, bookmarks: input.action === "add" ? [{ route, name }, ...entries] : entries });
+    await saveSettings();
+    return state();
+  });
+  handle("plugin-tool", value => {
+    try {
+      return { ok: true, text: invokeTool(value?.id, value?.input, value?.aux, prefs.plugins, themeDisabled) };
+    } catch (error) {
+      return { ok: false, text: error instanceof Error ? cleanText(error.message, 180) : "No se pudo completar." };
+    }
+  });
+  handle("select-theme", async key => {
+    if (typeof key !== "string" || !Object.hasOwn(PRESETS, key)) return state();
+    if (!["genesis","glacier","eclipse","ember"].includes(key) && !active("theme-library")) return state();
+    const { density, typeface, motion, hostTheme } = prefs.appearance;
+    prefs.appearance = appearance({ ...PRESETS[key], density, typeface, motion, hostTheme });
+    await saveSettings();
+    await applyTheme();
+    return state();
+  });
+  handle("select-font", async typeface => {
+    if (!TYPEFACES.some(([key]) => key === typeface)) return state();
+    prefs.appearance = appearance({ ...prefs.appearance, typeface });
+    await saveSettings();
+    await applyTheme();
+    return state();
+  });
   handle("open-route", route => {
     const value = bookmarkRoute(route);
     return value ? openSection("chat", value) : state();
@@ -408,7 +544,6 @@ function installActions() {
   handle("preview-appearance", input => palette(input));
   handle("reset-appearance", async () => {
     prefs.appearance = appearance(DEFAULT_APPEARANCE);
-    themeDisabled = false;
     await saveSettings();
     await applyTheme();
     return state();
@@ -416,13 +551,15 @@ function installActions() {
   handle("safe-mode", async value => {
     if (typeof value !== "boolean") return state();
     themeDisabled = value;
+    if (!keepRecents()) recents = [];
+    reflow();
     await applyTheme();
     return state();
   });
   handle("setting-recent", async value => {
     if (typeof value !== "boolean") return state();
     prefs.recentEnabled = value;
-    if (!value) recents = [];
+    if (!keepRecents()) recents = [];
     await saveSettings();
     return state();
   });
@@ -460,7 +597,7 @@ function installProtocols() {
   if (selfTest) {
     hostSession.protocol.handle("dragoncord-test", request => {
       if (request.url !== TEST_URL || request.method !== "GET") return new Response(null, { status: 404 });
-      return new Response("<!doctype html><meta charset=utf-8><title>Offline self-test</title><main id=fixture>DragonCord isolated host test</main>",
+      return new Response("<!doctype html><meta charset=utf-8><title>Offline self-test</title><main id=fixture>DragonCord isolated host test<div id=fixture-caret role=textbox contenteditable=true>Fixture only</div><img id=fixture-avatar-decoration class=avatarDecoration_fixture alt='Decorative fixture'><div id=fixture-profile-effect class=profileEffects_fixture>Profile effect fixture</div><div id=fixture-profile-theme class=userProfileOuterThemed_fixture>Profile theme fixture</div><div id=message-accessories-fixture><div id=fixture-attachment class=imageContainer_fixture>Attachment fixture</div></div><div id=fixture-nitro class=nitroUpsellBanner_fixture>Promotion fixture</div><div id=fixture-quest class=questPromoBanner_fixture>Quest fixture</div></main>",
         { headers: securityHeaders("text/html; charset=utf-8", "default-src 'none'") });
     });
   }
@@ -482,6 +619,8 @@ async function start() {
   window.setMenu(null);
   restrictTopLevel(window.webContents, url => url === SHELL_URL);
   window.on("resize", reflow);
+  for (const event of ["focus", "blur"]) window.on(event, () => { reflow(); publishState(); });
+  window.webContents.once("did-finish-load", () => { startupMs = elapsed(startedAt); publishState(); });
   window.on("closed", () => {
     const wc = contents();
     if (wc && !wc.isDestroyed()) wc.close();

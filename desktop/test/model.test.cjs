@@ -60,7 +60,7 @@ test("preferences cannot import credentials or embed paths; labels are bounded a
     cookies: "no", token: "no", recents: [DM], recentEnabled: true,
     favorites: [{ route: DM, name: "  Dragon \u202e " }, { route: SERVER, name: "<not html>" }, { route: "https://example.com" + SERVER, name: "bad" }, { route: DM, name: "duplicate" }],
   });
-  assert.deepEqual(Object.keys(p).sort(), ["appearance", "favorites", "recentEnabled"]);
+  assert.deepEqual(Object.keys(p).sort(), ["appearance", "favorites", "plugins", "recentEnabled"]);
   assert.deepEqual(p.favorites, [{ route: DM, name: "Dragon" }, { route: SERVER, name: "<not html>" }]);
   assert.equal(label("b".repeat(90)).length, 56);
   assert.equal(label(null), "");

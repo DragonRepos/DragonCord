@@ -2,6 +2,7 @@
 
 const path = require("node:path");
 const fs = require("node:fs");
+const { pluginPrefs } = require("./plugins.cjs");
 
 const DISCORD_ORIGIN = "https://discord.com";
 const DISCORD_HOME = "/channels/@me";
@@ -10,8 +11,19 @@ const ACCOUNT_HREF = DISCORD_ORIGIN + DISCORD_HOME;
 const SNOWFLAKE = "[1-9][0-9]{14,21}";
 const directPattern = new RegExp("^/channels/@me/" + SNOWFLAKE + "(?:/" + SNOWFLAKE + ")?/?$");
 const channelPattern = new RegExp("^/channels/" + SNOWFLAKE + "(?:/" + SNOWFLAKE + "){0,2}/?$");
-const NAV_ENTRIES = new Set(["home", "chat", "voice", "profiles", "studio"]);
-const FONTS = Object.freeze({ system: "system-ui, 'Segoe UI', sans-serif", compact: "'Bahnschrift', 'Segoe UI Semibold', system-ui, sans-serif", mono: "'Cascadia Mono', Consolas, monospace" });
+const NAV_ENTRIES = new Set(["home", "chat", "voice", "profiles", "studio", "plugins", "system"]);
+const FONTS = Object.freeze({
+  system: "system-ui, 'Segoe UI', sans-serif",
+  compact: "'Bahnschrift', 'Segoe UI Semibold', system-ui, sans-serif",
+  mono: "'Cascadia Mono', Consolas, monospace",
+  readable: "Verdana, 'Segoe UI', sans-serif",
+  editorial: "Georgia, 'Cambria', serif",
+  humanist: "'Trebuchet MS', 'Segoe UI', sans-serif",
+});
+const TYPEFACES = Object.freeze([
+  ["system", "Sistema"], ["compact", "Condensada"], ["mono", "Monoespaciada"],
+  ["readable", "Lectura amplia"], ["editorial", "Editorial"], ["humanist", "Humanista"],
+]);
 
 const DEFAULT_APPEARANCE = Object.freeze({
   accent: "#6da5ff", background: "#080f1b", surface: "#101e33", border: "#315581",
@@ -22,6 +34,25 @@ const PRESETS = Object.freeze({
   glacier: Object.freeze({ ...DEFAULT_APPEARANCE, accent: "#7ee6ff", background: "#071522", surface: "#102a3b", border: "#3a788c" }),
   eclipse: Object.freeze({ ...DEFAULT_APPEARANCE, accent: "#b69cff", background: "#120e23", surface: "#211b38", border: "#614b8e" }),
   ember: Object.freeze({ ...DEFAULT_APPEARANCE, accent: "#ffb17a", background: "#190d0c", surface: "#2b1919", border: "#885247" }),
+  "neon-evolution": preset("#397bff", "#080d18", "#121c30", "#365786"),
+  obsidian: preset("#619bff", "#090a0d", "#191d29", "#394a68"),
+  dragoncord: preset("#4b8dff", "#0a1020", "#101e33", "#406aa1"),
+  midnight: preset("#7aa2ff", "#0d1424", "#1a2540", "#425a87"),
+  ocean: preset("#4fc3f7", "#0b1a24", "#102938", "#2f6077"),
+  forest: preset("#74d49a", "#102018", "#182d21", "#3a644d"),
+  soft: preset("#c4a7e7", "#232136", "#30283f", "#69567b"),
+  rose: preset("#f38ba8", "#1e1e2e", "#322633", "#7d4a64"),
+  sunset: preset("#ff8a5c", "#1f1418", "#342025", "#844f43"),
+  neon: preset("#ff3d9a", "#140b1f", "#291333", "#714173"),
+  mono: preset("#d8d8d8", "#121212", "#242424", "#555555"),
+});
+function preset(accent, background, surface, border) {
+  return Object.freeze({ ...DEFAULT_APPEARANCE, accent, background, surface, border });
+}
+const THEME_NAMES = Object.freeze({
+  genesis: "Genesis", glacier: "Glacier", eclipse: "Eclipse", ember: "Ember",
+  "neon-evolution": "Neon Evolution", obsidian: "Obsidian", dragoncord: "DragonCord",
+  midnight: "Midnight", ocean: "Ocean", forest: "Forest", soft: "Soft", rose: "Rose", sunset: "Sunset", neon: "Neon", mono: "Mono",
 });
 
 function discordURL(raw) {
@@ -42,6 +73,14 @@ function bookmarkRoute(raw) {
     return pathname.split("/").slice(0, 4).join("/");
   }
   return null;
+}
+
+function messageBookmarkRoute(raw) {
+  if (typeof raw !== "string") return null;
+  const url = discordURL(raw.startsWith("/") && !raw.startsWith("//") ? DISCORD_ORIGIN + raw : raw);
+  if (!url) return null;
+  const pathname = url.pathname.endsWith("/") ? url.pathname.slice(0, -1) : url.pathname;
+  return pathname.split("/").length === 5 && (directPattern.test(pathname) || channelPattern.test(pathname)) ? pathname : null;
 }
 
 function hostDocument(raw) {
@@ -96,7 +135,30 @@ function preferences(input) {
       if (favorites.length === 24) break;
     }
   }
-  return { appearance: appearance(source.appearance), favorites, recentEnabled: source.recentEnabled === true };
+  return { appearance: appearance(source.appearance), favorites, recentEnabled: source.recentEnabled === true, plugins: pluginPrefs(source.plugins, bookmarkRoute, messageBookmarkRoute) };
+}
+function desktopSettingsBackup(prefs) {
+  const validated = preferences(prefs);
+  return JSON.stringify({
+    format: "dragoncord-desktop", version: 1, appearance: validated.appearance,
+    plugins: { enabled: validated.plugins.enabled, options: validated.plugins.options },
+  }, null, 2);
+}
+function restoreDesktopSettings(raw, current) {
+  if (typeof raw !== "string" || raw.length > 24000) return null;
+  let backup;
+  try { backup = JSON.parse(raw); } catch { return null; }
+  const record = value => Boolean(value && typeof value === "object" && !Array.isArray(value));
+  if (!record(backup) || backup.format !== "dragoncord-desktop" || backup.version !== 1 ||
+      !record(backup.appearance) || !record(backup.plugins) || !Array.isArray(backup.plugins.enabled) || !record(backup.plugins.options)) return null;
+  if (Object.keys(backup).some(key => !["format","version","appearance","plugins"].includes(key)) ||
+      Object.keys(backup.plugins).some(key => !["enabled","options"].includes(key)) ||
+      Object.keys(backup.appearance).some(key => !Object.hasOwn(DEFAULT_APPEARANCE, key))) return null;
+  const previous = preferences(current);
+  return preferences({
+    ...previous, appearance: backup.appearance,
+    plugins: { ...previous.plugins, enabled: backup.plugins.enabled, options: backup.plugins.options },
+  });
 }
 function recentVisit(recent, path) {
   const route = bookmarkRoute(path);
@@ -189,7 +251,7 @@ function resolveSelfTestReport(address, temporaryRoot, canonicalize = fs.realpat
 }
 
 module.exports = {
-  DISCORD_ORIGIN, DISCORD_HOME, SHELL_URL, ACCOUNT_HREF, DEFAULT_APPEARANCE, PRESETS,
-  discordURL, bookmarkRoute, hostDocument, routeLabel, safeExternalURL, appearance, preferences,
-  label, recentVisit, navigateSection, palette, contrast, discordCSS, resolveSelfTestReport,
+  DISCORD_ORIGIN, DISCORD_HOME, SHELL_URL, ACCOUNT_HREF, DEFAULT_APPEARANCE, PRESETS, THEME_NAMES, TYPEFACES,
+  discordURL, bookmarkRoute, messageBookmarkRoute, hostDocument, routeLabel, safeExternalURL, appearance, preferences,
+  label, recentVisit, navigateSection, desktopSettingsBackup, restoreDesktopSettings, palette, contrast, discordCSS, resolveSelfTestReport,
 };

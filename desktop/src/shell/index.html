@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DragonCord Genesis</title>
   <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/plugins.css">
+  <script src="/plugins.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -22,6 +24,7 @@
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9 9m7-1v8H4V6h8"/></symbol>
     <symbol id="i-cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-plugin" viewBox="0 0 24 24"><path d="M5 9h4V6a3 3 0 1 1 6 0v3h4v4h-2a3 3 0 0 0 0 6h2v2H5v-6h2a3 3 0 0 0 0-6H5z"/></symbol>
     <symbol id="i-dot" viewBox="0 0 24 24"><path d="M12 3v5m0 8v5M3 12h5m8 0h5"/><circle cx="12" cy="12" r="2"/></symbol>
   </defs></svg>
 
@@ -38,6 +41,8 @@
       <button class="dock-link" data-nav="voice" aria-label="Voz" aria-keyshortcuts="Alt+3" type="button"><svg aria-hidden="true"><use href="#i-voice"/></svg><span><b>Voz</b><small>DragonVoice</small></span><i></i></button>
       <button class="dock-link" data-nav="profiles" aria-label="Perfiles" aria-keyshortcuts="Alt+4" type="button"><svg aria-hidden="true"><use href="#i-profile"/></svg><span><b>Perfiles</b><small>DragonProfiles</small></span><i></i></button>
       <button class="dock-link" data-nav="studio" aria-label="Studio" aria-keyshortcuts="Alt+5" type="button"><svg aria-hidden="true"><use href="#i-studio"/></svg><span><b>Studio</b><small>DragonUI</small></span><i></i></button>
+      <button class="dock-link" data-nav="plugins" aria-label="Plugins" aria-keyshortcuts="Alt+6" type="button"><svg aria-hidden="true"><use href="#i-plugin"/></svg><span><b>Plugins</b><small>DragonStore</small></span><i></i></button>
+      <button class="dock-link" data-nav="system" aria-label="Centro" aria-keyshortcuts="Alt+7" type="button"><svg aria-hidden="true"><use href="#i-shield"/></svg><span><b>Centro</b><small>Configuración</small></span><i></i></button>
     </nav>
     <div class="dock-foot">
       <svg aria-hidden="true"><use href="#i-shield"/></svg>
@@ -75,6 +80,7 @@
           <div class="hero-buttons">
             <button type="button" class="primary-button" data-nav="chat">Abrir Discord <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
             <button type="button" class="outline-button" data-nav="studio"><svg aria-hidden="true"><use href="#i-studio"/></svg> Personalizar</button>
+            <button type="button" class="outline-button" data-nav="plugins"><svg aria-hidden="true"><use href="#i-plugin"/></svg> DragonStore</button>
           </div>
         </div>
         <div class="hero-art" aria-hidden="true">
@@ -148,7 +154,7 @@
           <input type="range" min="6" max="28" value="16" name="radius" id="radius">
           <div class="select-grid">
             <label for="density">Densidad<select name="density" id="density"><option value="airy">Amplia</option><option value="compact">Compacta</option></select></label>
-            <label for="typeface">Tipografía<select name="typeface" id="typeface"><option value="system">Sistema</option><option value="compact">Condensada</option><option value="mono">Monoespaciada</option></select></label>
+            <label for="typeface">Tipografía<select name="typeface" id="typeface"><option value="system">Sistema</option><option value="compact">Condensada</option><option value="mono">Monoespaciada</option><option value="readable">Lectura amplia</option><option value="editorial">Editorial</option><option value="humanist">Humanista</option></select></label>
           </div>
           <div class="switch-grid">
             <label><input type="checkbox" name="motion"> Animaciones</label>
@@ -183,7 +189,144 @@
       </div>
     </section>
 
+    <section id="plugins-panel" class="panel plugins-panel" aria-labelledby="plugin-heading" hidden>
+      <header class="store-heading">
+        <div><p class="eyebrow"><span class="signal" aria-hidden="true"></span> DRAGONSTORE / PC</p>
+          <h1 id="plugin-heading">Plugins</h1>
+          <p>Complementos incluidos y catálogo de Android. Solo lo marcado como «Para PC» se puede activar.</p></div>
+        <div class="store-totals" aria-label="Resumen del catálogo">
+          <span><b id="catalog-total">…</b><small>Android</small></span>
+          <span><b id="catalog-available">…</b><small>Para PC</small></span>
+          <span><b id="catalog-active">0</b><small>Activos</small></span>
+        </div>
+      </header>
+      <p class="system-banner" id="plugin-safe-banner" hidden>Modo seguro: no se ejecutan complementos. Puedes desactivarlos sin borrar tus notas ni tu sesión.</p>
+      <div class="store-layout">
+        <section class="local-card store-catalog" aria-labelledby="catalog-heading">
+          <div class="card-header"><div><p class="eyebrow">01 / CATÁLOGO</p><h2 id="catalog-heading">Explorar complementos</h2></div></div>
+          <div class="store-filters">
+            <label for="plugin-search">Buscar<input type="search" id="plugin-search" maxlength="96" placeholder="SmoothType, notas, chat…"></label>
+            <label for="plugin-category">Categoría<select id="plugin-category"><option value="">Todas</option></select></label>
+            <label for="plugin-status">Compatibilidad<select id="plugin-status">
+              <option value="available">Para PC</option><option value="enabled">Activados</option><option value="all">Todo Android + PC</option>
+              <option value="pending">Pendientes</option><option value="unsupported">No compatibles</option>
+            </select></label>
+          </div>
+          <p class="store-results" id="plugin-result-count" aria-live="polite"></p>
+          <div id="plugin-cards" class="plugin-cards" aria-label="Complementos"></div>
+          <button type="button" class="outline-button" id="plugin-more" hidden>Ver más</button>
+        </section>
+        <div class="store-side">
+          <section class="local-card" aria-labelledby="workbench-heading">
+            <p class="eyebrow">02 / BANCO DE TRABAJO</p><h2 id="workbench-heading">Herramientas locales</h2>
+            <p class="system-copy">Edita y prueba sobre el texto que tú escribas. Nada se envía al chat ni se guarda aquí.</p>
+            <p id="tool-empty" class="empty-note">Activa Calculator, ColorInfo u otra herramienta desde el catálogo.</p>
+            <form id="tool-form" hidden autocomplete="off">
+              <label for="tool-select">Herramienta<select id="tool-select"></select></label>
+              <label for="tool-input" id="tool-input-label">Entrada</label>
+              <textarea rows="3" id="tool-input" maxlength="3000" spellcheck="false"></textarea>
+              <label for="tool-aux" id="tool-aux-label" hidden>Opción</label>
+              <textarea rows="2" id="tool-aux" maxlength="1000" spellcheck="false" hidden></textarea>
+              <button type="submit" class="primary-button" id="tool-run">Ejecutar</button>
+              <label for="tool-output" id="tool-output-label" hidden>Resultado local (seleccionable)</label>
+              <textarea id="tool-output" readonly rows="4" hidden></textarea>
+              <p id="tool-feedback" aria-live="polite" class="feedback"></p>
+            </form>
+          </section>
+          <section class="local-card" id="note-card" aria-labelledby="note-heading" hidden>
+            <p class="eyebrow">CHANNELNOTES</p><h2 id="note-heading">Nota del canal</h2>
+            <p class="system-copy">Solo en este perfil de Windows. Una nota vacía elimina la anterior.</p>
+            <label for="work-note">Nota (máx. 700 caracteres)</label>
+            <textarea id="work-note" maxlength="700" rows="3" spellcheck="false" placeholder="Abre un canal de Discord primero…"></textarea>
+            <button type="button" class="outline-button" id="note-save">Guardar nota</button>
+          </section>
+          <section class="local-card" id="bookmarks-card" aria-labelledby="bookmarks-heading" hidden>
+            <p class="eyebrow">BOOKMARKS</p><h2 id="bookmarks-heading">Mensajes guardados</h2>
+            <p class="system-copy">Copia el enlace del mensaje desde Discord y guárdalo aquí con una etiqueta.</p>
+            <form id="message-bookmark-form" autocomplete="off">
+              <label for="message-bookmark-url">Enlace al mensaje<input type="text" id="message-bookmark-url" maxlength="220" required placeholder="https://discord.com/channels/…"></label>
+              <label for="message-bookmark-name">Etiqueta<input type="text" id="message-bookmark-name" maxlength="56" required placeholder="Ej. Idea para el juego"></label>
+              <button type="submit" class="outline-button" id="message-bookmark-add">Guardar enlace</button>
+            </form>
+            <ul id="message-bookmark-list" class="route-list" aria-label="Mensajes guardados"></ul>
+          </section>
+          <section class="local-card" id="plugin-recents-card" aria-labelledby="plugin-recents-heading" hidden>
+            <p class="eyebrow">RECENT SWITCHER</p><h2 id="plugin-recents-heading">En esta sesión</h2>
+            <div id="plugin-recent-channels" hidden><h3>Canales</h3><ul id="recent-channels-list" class="route-list"></ul><p class="empty-note" id="recent-channels-empty">Todavía no hay canales recientes.</p></div>
+            <div id="plugin-recent-dms" hidden><h3>Mensajes directos</h3><ul id="recent-dms-list" class="route-list"></ul><p class="empty-note" id="recent-dms-empty">Todavía no hay conversaciones recientes.</p></div>
+          </section>
+          <p id="work-feedback" class="feedback" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="system-panel" class="panel system-panel" aria-labelledby="system-heading" hidden>
+      <header class="store-heading">
+        <div><p class="eyebrow"><span class="signal" aria-hidden="true"></span> GENESIS / CENTRO</p>
+          <h1 id="system-heading">Tu DragonCord</h1>
+          <p>Apariencia, diagnóstico y recuperación del escritorio en un solo sitio.</p></div>
+        <button type="button" class="outline-button" data-nav="plugins">Abrir DragonStore</button>
+      </header>
+      <nav class="system-jump" aria-label="Abrir una sección del centro">
+        <button type="button" class="outline-button" data-center-jump="themes-card">DragonThemes</button>
+        <button type="button" class="outline-button" data-center-jump="fonts-card">Fuentes</button>
+        <button type="button" class="outline-button" data-center-jump="boost-card">DragonBoost</button>
+        <button type="button" class="outline-button" data-center-jump="guard-card">DragonGuard</button>
+        <button type="button" class="outline-button" data-center-jump="recovery-card">DragonRecovery</button>
+      </nav>
+      <div class="system-grid">
+        <section class="local-card themes-card" id="themes-card" aria-labelledby="themes-heading" tabindex="-1">
+          <p class="eyebrow">01 / APARIENCIA</p><h2 id="themes-heading">DragonThemes</h2>
+          <p class="system-copy">Paletas locales incluidas: elige una para aplicarla. Conserva tus preferencias de fuente, densidad y animación.</p>
+          <p class="system-copy" id="theme-library-note">Activa ThemeLibrary en DragonStore para abrir las once paletas adicionales de Android.</p>
+          <div class="theme-tiles" id="theme-list"></div>
+          <button type="button" class="outline-button" data-nav="studio">Editar paleta en Studio</button>
+        </section>
+        <section class="local-card" id="fonts-card" aria-labelledby="fonts-heading" tabindex="-1">
+          <p class="eyebrow">02 / LEGIBILIDAD</p><h2 id="fonts-heading">Fuentes</h2>
+          <p class="system-copy">Tipografías locales con alternativas del sistema; no se descarga ni se carga ninguna fuente externa.</p>
+          <label for="font-select">Tipografía<select id="font-select"></select></label>
+          <div class="font-preview" id="font-preview"><strong>DragonCord Genesis</strong><small>Guía rápida · La creatividad empieza con un mensaje.</small></div>
+        </section>
+        <section class="local-card" id="boost-card" aria-labelledby="boost-heading" tabindex="-1">
+          <p class="eyebrow">03 / RENDIMIENTO</p><h2 id="boost-heading">DragonBoost</h2>
+          <p class="system-copy">Mediciones reales de este proceso; no son tiempos de toda la máquina ni de inicio de sesión.</p>
+          <dl class="system-metrics"><div><dt>Arranque de DragonCord</dt><dd id="metric-startup">—</dd></div><div><dt>Última carga de Discord Web</dt><dd id="metric-host">—</dd></div><div><dt>Complementos activos</dt><dd id="metric-plugins">0</dd></div></dl>
+        </section>
+        <section class="local-card" id="guard-card" aria-labelledby="guard-heading" tabindex="-1">
+          <p class="eyebrow">04 / SEGURIDAD</p><h2 id="guard-heading">DragonGuard</h2>
+          <p class="system-copy">Estado del aislamiento y de los permisos de esta sesión. El programa no lee credenciales ni historial de mensajes.</p>
+          <dl class="system-metrics"><div><dt>Sandbox</dt><dd id="security-sandbox">—</dd></div><div><dt>Contexto y sesión separados</dt><dd id="security-isolated">—</dd></div><div><dt>Micrófono / cámara</dt><dd id="security-media">—</dd></div></dl>
+          <button type="button" class="outline-button" id="guard-clear-permissions">Restablecer permisos futuros</button>
+        </section>
+        <section class="local-card" id="recovery-card" aria-labelledby="recovery-heading" tabindex="-1">
+          <p class="eyebrow">05 / RECUPERACIÓN</p><h2 id="recovery-heading">DragonRecovery</h2>
+          <p class="system-copy">Pausa los plugins y los estilos web sin cerrar sesión. También puedes iniciar con <code>--safe-mode</code>.</p>
+          <label class="inline-toggle"><input type="checkbox" id="recovery-safe"><span>Modo seguro</span></label>
+          <button type="button" class="outline-button" id="plugin-reset">Restablecer activaciones y opciones</button>
+          <dialog id="plugin-reset-confirm"><form method="dialog"><h3>¿Restablecer plugins?</h3>
+            <p>Desactiva todos los complementos y recupera sus ajustes originales. Conserva las notas, enlaces, apariencia y sesión.</p>
+            <div class="field-row"><button type="submit" value="cancel" class="outline-button" autofocus>Cancelar</button><button type="submit" value="reset" class="primary-button">Restablecer</button></div>
+          </form></dialog>
+        </section>
+        <section class="local-card" id="backup-card" aria-labelledby="backup-heading">
+          <p class="eyebrow">06 / COPIA LOCAL</p><h2 id="backup-heading">Copia de ajustes</h2>
+          <p class="system-copy">Exporta solo apariencia, activaciones y opciones. No incluye notas, favoritos, sesión ni datos de Discord.</p>
+          <label for="settings-backup">Ajustes DragonCord Desktop (JSON)</label><textarea id="settings-backup" rows="4" maxlength="24000" spellcheck="false"></textarea>
+          <div class="field-row"><button type="button" class="outline-button" id="settings-export">Generar copia</button><button type="button" class="outline-button" id="settings-restore">Aplicar copia</button></div>
+          <dialog id="settings-restore-confirm"><form method="dialog"><h3>¿Aplicar estos ajustes?</h3>
+            <p>Reemplaza la apariencia y las activaciones y opciones de plugins. No cambia notas, enlaces ni sesión.</p>
+            <div class="field-row"><button type="submit" class="outline-button" value="cancel" autofocus>Cancelar</button><button type="submit" class="primary-button" value="restore">Aplicar</button></div>
+          </form></dialog>
+        </section>
+      </div>
+      <p id="system-feedback" class="feedback" aria-live="polite"></p>
+    </section>
+
     <section id="host-panel" class="host-panel" aria-label="Discord Web oficial" hidden>
+      <div id="privacy-mask" class="host-error privacy-mask" role="status" hidden>
+        <svg aria-hidden="true"><use href="#i-shield"/></svg><h1>Cortina de privacidad</h1><p>El chat se vuelve a mostrar al enfocar DragonCord.</p>
+      </div>
       <div class="host-error" id="host-error" hidden role="status">
         <svg aria-hidden="true"><use href="#i-shield"/></svg>
         <h1>No se pudo abrir Discord</h1>
@@ -195,9 +338,10 @@
 
   <footer class="footer">
     <div><span class="mini-dot" aria-hidden="true"></span><span id="bottom-note">Datos y preferencias en este equipo</span></div>
-    <div class="footer-right"><span id="permissions-note" hidden></span><button type="button" class="text-button" id="clear-permissions" hidden>Restablecer permisos</button><span id="version-text"></span></div>
+    <div class="footer-right"><button type="button" class="text-button" id="quick-toolbox" hidden>Acciones</button><button type="button" class="text-button" id="quick-timing" title="Abrir DragonBoost" hidden>Arranque</button><button type="button" class="text-button" id="quick-note" hidden>Nota</button><label id="quick-theme-label" class="quick-theme" hidden><span>Tema</span><select id="quick-theme" aria-label="Cambiar tema rápido"></select></label><span id="permissions-note" hidden></span><button type="button" class="text-button" id="clear-permissions" hidden>Restablecer permisos</button><span id="version-text"></span></div>
   </footer>
 
+  <div id="plugin-effects" aria-hidden="true"><div id="plugin-snow" hidden></div><span id="plugin-cat" hidden>🐈</span></div>
   <div id="boot" class="boot" aria-hidden="true" inert>
     <img src="/dragoncord.png" alt=""><b>DragonCord</b><span>GENESIS · PC</span>
   </div>

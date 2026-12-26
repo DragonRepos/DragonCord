@@ -10,6 +10,8 @@ const titles = {
   voice: ["DRAGONVOICE / COMUNICACIÓN", "Canales de voz y llamadas"],
   profiles: ["DRAGONPROFILES / COMUNIDAD", "Personas y perfiles"],
   studio: ["DRAGONUI / PERSONALIZACIÓN", "Apariencia del espacio"],
+  plugins: ["DRAGONSTORE / COMPLEMENTOS", "Plugins para PC"],
+  system: ["GENESIS / CONFIGURACIÓN", "Centro de DragonCord"],
 };
 const native = new Set(["chat", "voice", "profiles"]);
 let current;
@@ -157,6 +159,7 @@ function render(state) {
     applyPalette(byId("preview"), state.palette);
   }
   if (state.persistError) byId("studio-feedback").textContent = "No se pudo escribir el archivo local. Los cambios se mantienen solo en esta sesión.";
+  window.dragonPlugins?.render(state, run);
 }
 
 async function run(action) {
@@ -177,8 +180,8 @@ for (const el of document.querySelectorAll("[data-nav]")) {
   });
 }
 window.addEventListener("keydown", event => {
-  const keys = ["home", "chat", "voice", "profiles", "studio"];
-  if (!event.altKey || event.ctrlKey || event.shiftKey || event.metaKey || !/^[1-5]$/.test(event.key)) return;
+  const keys = ["home", "chat", "voice", "profiles", "studio", "plugins", "system"];
+  if (!event.altKey || event.ctrlKey || event.shiftKey || event.metaKey || !/^[1-7]$/.test(event.key)) return;
   event.preventDefault();
   addBookmark = false;
   void run(api.navigate(keys[Number(event.key) - 1]));

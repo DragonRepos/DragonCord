@@ -28,7 +28,7 @@ DragonCord is an experimental, unofficial customization project. The Android and
 | Windows x64 | Standalone DragonCord workspace with the real Discord web client in an isolated view. The existing Discord app is not patched or replaced. |
 | Android | DragonCord Installer creates a separate customized Discord installation. DragonUI Genesis, themes, fonts and the inherited mobile plugin framework are delivered through a signed bundle. |
 
-Genesis includes DragonHome, DragonDock, DragonChat, DragonProfiles, DragonVoice, DragonBoot and DragonUI Studio. The available features differ by platform; mobile plugins do not run in the Windows preview. The original Discord interfaces handle authentication, messages and voice.
+Genesis includes DragonHome, DragonDock, DragonChat, DragonProfiles, DragonVoice, DragonBoot and DragonUI Studio. The available features differ by platform. **DragonStore for Windows** lists the entire Android catalog and enables explicitly ported desktop adaptations; Android plugin code itself does not run in the desktop workspace. The original Discord interfaces handle authentication, messages and voice. See the [desktop compatibility guide](desktop/MOBILE-PARITY.md).
 
 ## Get DragonCord
 
@@ -41,7 +41,7 @@ Open the [Releases page](https://github.com/DragonRepos/DragonCord/releases) and
 - Compare the download's SHA-256 with the release's `SHA256SUMS.txt`. Windows alpha builds may be unsigned; a checksum is not an Authenticode signature. Do not disable Windows security protections.
 - Sign in directly on Discord's official web page inside the app, if you choose to. DragonCord does not ask for your Discord token, import your installed Discord session, or replace your existing Discord installation.
 
-This first Windows preview uses Discord's web functionality. Voice and video depend on the web client's support and permissions; screen sharing and Android plugin compatibility are not included.
+This Windows preview uses Discord's web functionality. Voice and video depend on the web client's support and permissions; screen sharing is not included. DragonStore’s local plugin adaptations, DragonThemes, fonts, DragonBoost, DragonGuard, and DragonRecovery are separate from Android’s runtime.
 
 ### Android
 
