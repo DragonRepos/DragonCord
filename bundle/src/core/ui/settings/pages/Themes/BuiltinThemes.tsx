@@ -9,17 +9,19 @@
  */
 
 import { t } from "@core/i18n";
+import { DragonAction, DragonBrandMark, DragonEntrance, DragonMotionScope, DragonSurface } from "@core/ui/dragon/DragonUI";
 import { useProxy } from "@core/vendetta/storage";
 import { fetchTheme, getCurrentTheme, selectTheme, themes } from "@lib/addons/themes";
-import { builtinThemes } from "@lib/addons/themes/builtin";
+import { builtinThemeId,builtinThemes } from "@lib/addons/themes/builtin";
 import { findAssetId } from "@lib/api/assets";
 import { settings } from "@lib/api/settings";
 import { showToast } from "@lib/ui/toasts";
 import { Text } from "@metro/common/components";
 import { semanticColors } from "@ui/color";
+import { dragonColors as c } from "@ui/dragonPalette";
 import { createStyles } from "@ui/styles";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, Text as NativeText, View } from "react-native";
 
 /** The tile for Discord's own colors, which is no theme: its key, and what its swatch shows (Discord's dark theme) */
 const DISCORD = "discord";
@@ -97,13 +99,52 @@ export default function BuiltinThemes() {
         }
     };
 
-    return <View style={{ gap: 8, marginBottom: 12 }}>
+    const featured = list.find(theme => theme.id === builtinThemeId("dragoncord"));
+    const featuredSelected = featured != null && Boolean(themes[featured.id]?.selected);
+
+    return <View style={{ gap: 12, marginBottom: 12 }}>
         <Text variant="heading-md/semibold">{t("DragonCord themes")}</Text>
+        {featured && <DragonMotionScope>
+            <DragonEntrance>
+                <DragonSurface>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                        <DragonBrandMark size={42} />
+                        <View style={{ flex: 1, gap: 3 }}>
+                            <NativeText style={{ color: c.accent, fontWeight: "700", fontSize: 11, letterSpacing: 0.9 }}>NEON EVOLUTION</NativeText>
+                            <NativeText accessibilityRole="header" style={{ color: c.text, fontSize: 20, fontWeight: "800" }}>{featured.name}</NativeText>
+                        </View>
+                    </View>
+                    <View accessible={false} style={{ backgroundColor: c.background, padding: 8, gap: 7, borderRadius: 12, borderWidth: 1, borderColor: c.border, flexDirection: "row" }}>
+                        <View style={{ width: "24%", backgroundColor: c.canvas, borderRadius: 8, padding: 8, gap: 9 }}>
+                            {[0, 1, 2].map(n => <View key={n} style={{ height: 15, width: 15, borderRadius: 5, borderColor: c.borderSubtle, borderWidth: 1, backgroundColor: n === 0 ? c.accentStrong : c.panelHigh }} />)}
+                        </View>
+                        <View style={{ flex: 1, gap: 6 }}>
+                            <View style={{ backgroundColor: c.panelHigh, height: 13, borderRadius: 5 }} />
+                            <View style={{ backgroundColor: c.panel, borderRadius: 7, borderWidth: 1, borderColor: c.borderSubtle, padding: 8, gap: 6 }}>
+                                <View style={{ height: 5, borderRadius: 3, width: "70%", backgroundColor: c.text }} />
+                                <View style={{ height: 5, borderRadius: 3, width: "46%", backgroundColor: c.muted }} />
+                            </View>
+                            <View style={{ backgroundColor: c.panelHigh, height: 16, borderRadius: 6, alignItems: "flex-end", justifyContent: "center", paddingHorizontal: 5 }}>
+                                <View style={{ width: 18, height: 8, borderRadius: 4, backgroundColor: c.accentStrong }} />
+                            </View>
+                        </View>
+                    </View>
+                    <DragonAction
+                        title={featuredSelected ? t("Remove") : t("Apply")}
+                        detail={t(featured.description)}
+                        icon={findAssetId("PaintPaletteIcon")}
+                        selected={featuredSelected}
+                        disabled={disabled || busy != null}
+                        onPress={() => void pick(featured.id)}
+                    />
+                </DragonSurface>
+            </DragonEntrance>
+        </DragonMotionScope>}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
             <Pressable
                 key={DISCORD}
                 onPress={() => void pick(null)}
-                disabled={disabled}
+                disabled={disabled || busy != null}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: usingDiscord, disabled, busy: busy === DISCORD }}
                 accessibilityLabel={`Discord. ${t("Discord's own colors, as Discord has them. The main theme.")}`}
@@ -117,12 +158,12 @@ export default function BuiltinThemes() {
                 </View>
                 <Text variant="text-sm/semibold" lineClamp={1}>Discord</Text>
             </Pressable>
-            {list.map(theme => {
+            {list.filter(theme => theme.id !== featured?.id).map(theme => {
                 const selected = Boolean(themes[theme.id]?.selected);
                 return <Pressable
                     key={theme.id}
                     onPress={() => void pick(theme.id)}
-                    disabled={disabled}
+                    disabled={disabled || busy != null}
                     accessibilityRole="radio"
                     accessibilityState={{ selected, disabled, busy: busy === theme.id }}
                     accessibilityLabel={`${theme.name}. ${t(theme.description)}`}

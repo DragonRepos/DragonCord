@@ -1,7 +1,7 @@
 import { isSafeMode, toggleSafeMode } from "@core/debug/safeMode";
 import { getLanguage, LANGUAGES, Strings, t } from "@core/i18n";
 import DragonCenter from "@core/ui/dragon/DragonCenter";
-import { DragonCordIcon } from "@core/ui/settings";
+import { DragonBrandMark, DragonSettingsFrame } from "@core/ui/dragon/DragonUI";
 import About from "@core/ui/settings/pages/General/About";
 import Backup from "@core/ui/settings/pages/General/Backup";
 import Updates from "@core/ui/settings/pages/General/Updates";
@@ -30,122 +30,136 @@ export default function General() {
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 38 + bottom }}>
             <Stack style={{ paddingVertical: 24, paddingHorizontal: 12 }} spacing={24}>
                 <DragonCenter navigation={navigation} version={debugInfo.bunny.version} />
-                <TableRowGroup title={Strings.INFO}>
-                    <TableRow
-                        label="DragonCord"
-                        icon={<TableRow.Icon source={{ uri: DragonCordIcon }} />}
-                        trailing={<TableRow.TrailingText text={debugInfo.bunny.version} />}
-                    />
-                    <TableRow
-                        label={"Discord"}
-                        icon={<TableRow.Icon source={findAssetId("ClydeIcon")!} />}
-                        trailing={<TableRow.TrailingText text={`${debugInfo.discord.version} (${debugInfo.discord.build})`} />}
-                    />
-                    <TableRow
-                        arrow
-                        label={Strings.ABOUT}
-                        icon={<TableRow.Icon source={findAssetId("CircleInformationIcon-primary")!} />}
-                        onPress={() => navigation.push("BUNNY_CUSTOM_PAGE", {
-                            title: Strings.ABOUT,
-                            render: () => <About />,
-                        })}
-                    />
-                </TableRowGroup>
-                <Updates />
-                <TableRadioGroup
-                    title={t("Language")}
-                    value={settings.language ?? "auto"}
-                    onChange={(v: string) => settings.language = v as typeof settings.language}
-                >
-                    <TableRadioRow
-                        label={t("Same as Discord")}
-                        subLabel={LANGUAGES.find(l => l.code === getLanguage())?.nativeName}
-                        value="auto"
-                    />
-                    {LANGUAGES.map(l => <TableRadioRow key={l.code} label={l.nativeName} value={l.code} />)}
-                </TableRadioGroup>
-                <TableRowGroup title="DragonMotion">
-                    <TableSwitchRow
-                        label={t("DragonCord panel animations")}
-                        subLabel={t("The system Reduce Motion setting always takes priority.")}
-                        value={settings.dragonMotion !== false}
-                        onValueChange={(enabled: boolean) => { settings.dragonMotion = enabled; }}
-                    />
-                </TableRowGroup>
-                <Backup />
-                <TableRowGroup title={t("Support DragonCord")}>
-                    <TableRow
-                        arrow={true}
-                        label={t("Star on GitHub")}
-                        subLabel={t("Free and open source, always")}
-                        icon={<TableRow.Icon source={findAssetId("StarIcon")!} />}
-                        onPress={() => void openSafeLink(GITHUB)}
-                    />
-                </TableRowGroup>
-                <TableRowGroup title={Strings.LINKS}>
-                    <TableRow
-                        arrow={true}
-                        label={Strings.DISCORD_SERVER}
-                        icon={<TableRow.Icon source={findAssetId("ClydeIcon")!} />}
-                        onPress={() => void openSafeLink(DISCORD_SERVER)}
-                    />
-                    <TableRow
-                        arrow={true}
-                        label={Strings.GITHUB}
-                        icon={<TableRow.Icon source={findAssetId("img_account_sync_github_white")!} />}
-                        onPress={() => void openSafeLink(GITHUB)}
-                    />
-                </TableRowGroup>
-                <TableRowGroup title={Strings.ACTIONS}>
-                    <TableRow
-                        label={Strings.RELOAD_DISCORD}
-                        icon={<TableRow.Icon source={findAssetId("RetryIcon")!} />}
-                        onPress={() => BundleUpdaterManager.reload()}
-                    />
-                    <TableSwitchRow
-                        label={Strings.SAFE_MODE}
-                        subLabel={settings.safeMode?.enabled ? Strings.RELOAD_IN_NORMAL_MODE_DESC : Strings.RELOAD_IN_SAFE_MODE_DESC}
-                        icon={<TableRow.Icon source={findAssetId("ShieldIcon")!} />}
-                        value={isSafeMode()}
-                        onValueChange={(to: boolean) => {
-                            toggleSafeMode({ to, reload: false });
-                            openAlert(
-                                "bunny-reload-safe-mode",
-                                <AlertModal
-                                    title={Strings.MODAL_RELOAD_REQUIRED}
-                                    content={!to ? t("All add-ons will load normally.") : t("All add-ons will be turned off until you leave safe mode.")}
-                                    actions={<AlertActions>
-                                        <AlertActionButton
-                                            text={t("Reload now")}
-                                            variant="destructive"
-                                            onPress={() => BundleUpdaterManager.reload()}
-                                        />
-                                        <AlertActionButton text={t("Later")} variant="secondary" />
-                                    </AlertActions>}
-                                />
-                            );
-                        }}
-                    />
-                    <TableSwitchRow
-                        label={Strings.DEVELOPER_SETTINGS}
-                        icon={<TableRow.Icon source={findAssetId("WrenchIcon")!} />}
-                        value={settings.developerSettings}
-                        onValueChange={(v: boolean) => {
-                            settings.developerSettings = v;
-                        }}
-                    />
-                </TableRowGroup>
-                <TableRowGroup title={Strings.MISCELLANEOUS}>
-                    <TableSwitchRow
-                        label={Strings.SETTINGS_ACTIVATE_DISCORD_EXPERIMENTS}
-                        subLabel={Strings.SETTINGS_ACTIVATE_DISCORD_EXPERIMENTS_DESC}
-                        icon={<TableRow.Icon source={findAssetId("WrenchIcon")!} />}
-                        value={settings.enableDiscordDeveloperSettings}
-                        onValueChange={(v: boolean) => {
-                            settings.enableDiscordDeveloperSettings = v;
-                        }}
-                    />
-                </TableRowGroup>
+                <DragonSettingsFrame>
+                    <TableRowGroup title={Strings.INFO}>
+                        <TableRow
+                            label="DragonCord"
+                            icon={<DragonBrandMark size={28} />}
+                            trailing={<TableRow.TrailingText text={debugInfo.bunny.version} />}
+                        />
+                        <TableRow
+                            label={"Discord"}
+                            icon={<TableRow.Icon source={findAssetId("ClydeIcon")!} />}
+                            trailing={<TableRow.TrailingText text={`${debugInfo.discord.version} (${debugInfo.discord.build})`} />}
+                        />
+                        <TableRow
+                            arrow
+                            label={Strings.ABOUT}
+                            icon={<TableRow.Icon source={findAssetId("CircleInformationIcon-primary")!} />}
+                            onPress={() => navigation.push("BUNNY_CUSTOM_PAGE", {
+                                title: Strings.ABOUT,
+                                render: () => <About />,
+                            })}
+                        />
+                    </TableRowGroup>
+                </DragonSettingsFrame>
+                <DragonSettingsFrame><Updates /></DragonSettingsFrame>
+                <DragonSettingsFrame>
+                    <TableRadioGroup
+                        title={t("Language")}
+                        value={settings.language ?? "auto"}
+                        onChange={(v: string) => settings.language = v as typeof settings.language}
+                    >
+                        <TableRadioRow
+                            label={t("Same as Discord")}
+                            subLabel={LANGUAGES.find(l => l.code === getLanguage())?.nativeName}
+                            value="auto"
+                        />
+                        {LANGUAGES.map(l => <TableRadioRow key={l.code} label={l.nativeName} value={l.code} />)}
+                    </TableRadioGroup>
+                </DragonSettingsFrame>
+                <DragonSettingsFrame>
+                    <TableRowGroup title="DragonMotion">
+                        <TableSwitchRow
+                            label={t("DragonCord panel animations")}
+                            subLabel={t("The system Reduce Motion setting always takes priority.")}
+                            value={settings.dragonMotion !== false}
+                            onValueChange={(enabled: boolean) => { settings.dragonMotion = enabled; }}
+                        />
+                    </TableRowGroup>
+                </DragonSettingsFrame>
+                <DragonSettingsFrame><Backup /></DragonSettingsFrame>
+                <DragonSettingsFrame>
+                    <TableRowGroup title={t("Support DragonCord")}>
+                        <TableRow
+                            arrow={true}
+                            label={t("Star on GitHub")}
+                            subLabel={t("Free and open source, always")}
+                            icon={<TableRow.Icon source={findAssetId("StarIcon")!} />}
+                            onPress={() => void openSafeLink(GITHUB)}
+                        />
+                    </TableRowGroup>
+                </DragonSettingsFrame>
+                <DragonSettingsFrame>
+                    <TableRowGroup title={Strings.LINKS}>
+                        <TableRow
+                            arrow={true}
+                            label={Strings.DISCORD_SERVER}
+                            icon={<TableRow.Icon source={findAssetId("ClydeIcon")!} />}
+                            onPress={() => void openSafeLink(DISCORD_SERVER)}
+                        />
+                        <TableRow
+                            arrow={true}
+                            label={Strings.GITHUB}
+                            icon={<TableRow.Icon source={findAssetId("img_account_sync_github_white")!} />}
+                            onPress={() => void openSafeLink(GITHUB)}
+                        />
+                    </TableRowGroup>
+                </DragonSettingsFrame>
+                <DragonSettingsFrame>
+                    <TableRowGroup title={Strings.ACTIONS}>
+                        <TableRow
+                            label={Strings.RELOAD_DISCORD}
+                            icon={<TableRow.Icon source={findAssetId("RetryIcon")!} />}
+                            onPress={() => BundleUpdaterManager.reload()}
+                        />
+                        <TableSwitchRow
+                            label={Strings.SAFE_MODE}
+                            subLabel={settings.safeMode?.enabled ? Strings.RELOAD_IN_NORMAL_MODE_DESC : Strings.RELOAD_IN_SAFE_MODE_DESC}
+                            icon={<TableRow.Icon source={findAssetId("ShieldIcon")!} />}
+                            value={isSafeMode()}
+                            onValueChange={(to: boolean) => {
+                                toggleSafeMode({ to, reload: false });
+                                openAlert(
+                                    "bunny-reload-safe-mode",
+                                    <AlertModal
+                                        title={Strings.MODAL_RELOAD_REQUIRED}
+                                        content={!to ? t("All add-ons will load normally.") : t("All add-ons will be turned off until you leave safe mode.")}
+                                        actions={<AlertActions>
+                                            <AlertActionButton
+                                                text={t("Reload now")}
+                                                variant="destructive"
+                                                onPress={() => BundleUpdaterManager.reload()}
+                                            />
+                                            <AlertActionButton text={t("Later")} variant="secondary" />
+                                        </AlertActions>}
+                                    />
+                                );
+                            }}
+                        />
+                        <TableSwitchRow
+                            label={Strings.DEVELOPER_SETTINGS}
+                            icon={<TableRow.Icon source={findAssetId("WrenchIcon")!} />}
+                            value={settings.developerSettings}
+                            onValueChange={(v: boolean) => {
+                                settings.developerSettings = v;
+                            }}
+                        />
+                    </TableRowGroup>
+                </DragonSettingsFrame>
+                <DragonSettingsFrame>
+                    <TableRowGroup title={Strings.MISCELLANEOUS}>
+                        <TableSwitchRow
+                            label={Strings.SETTINGS_ACTIVATE_DISCORD_EXPERIMENTS}
+                            subLabel={Strings.SETTINGS_ACTIVATE_DISCORD_EXPERIMENTS_DESC}
+                            icon={<TableRow.Icon source={findAssetId("WrenchIcon")!} />}
+                            value={settings.enableDiscordDeveloperSettings}
+                            onValueChange={(v: boolean) => {
+                                settings.enableDiscordDeveloperSettings = v;
+                            }}
+                        />
+                    </TableRowGroup>
+                </DragonSettingsFrame>
             </Stack>
         </ScrollView>
     );

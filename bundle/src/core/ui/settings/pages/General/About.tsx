@@ -1,5 +1,5 @@
 import { Strings } from "@core/i18n";
-import { DragonCordIcon } from "@core/ui/settings";
+import { DragonBrandMark, DragonSettingsFrame } from "@core/ui/dragon/DragonUI";
 import Version from "@core/ui/settings/pages/General/Version";
 import { useProxy } from "@core/vendetta/storage";
 import { getDebugInfo } from "@lib/api/debug";
@@ -16,7 +16,7 @@ export default function About() {
         {
             label: Strings.BUNNY,
             version: debugInfo.bunny.version,
-            icon: { uri: DragonCordIcon },
+            icon: <DragonBrandMark size={28} />,
         },
         {
             label: "Discord",
@@ -82,12 +82,16 @@ export default function About() {
     return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 38 + bottom }}>
             <Stack style={{ paddingVertical: 24, paddingHorizontal: 12 }} spacing={24}>
-                <TableRowGroup title={Strings.VERSIONS}>
-                    {versions.map(v => <Version key={v.label} label={v.label} version={v.version} icon={v.icon} />)}
-                </TableRowGroup>
-                <TableRowGroup title={Strings.PLATFORM}>
-                    {platformInfo.map(p => <Version key={p.label} label={p.label} version={p.version} icon={p.icon} />)}
-                </TableRowGroup>
+                <DragonSettingsFrame>
+                    <TableRowGroup title={Strings.VERSIONS}>
+                        {versions.map(v => <Version key={v.label} label={v.label} version={v.version} icon={v.icon} />)}
+                    </TableRowGroup>
+                </DragonSettingsFrame>
+                <DragonSettingsFrame>
+                    <TableRowGroup title={Strings.PLATFORM}>
+                        {platformInfo.map(p => <Version key={p.label} label={p.label} version={p.version} icon={p.icon} />)}
+                    </TableRowGroup>
+                </DragonSettingsFrame>
             </Stack>
         </ScrollView>
     );

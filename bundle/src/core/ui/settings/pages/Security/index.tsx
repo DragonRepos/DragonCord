@@ -13,7 +13,7 @@ import { isSafeMode } from "@core/debug/safeMode";
 import { t } from "@core/i18n";
 import { describeRisk, isSerious, type RiskFinding, scanPluginCode, SERIOUS } from "@core/pluginScan";
 import { listSnapshots } from "@core/snapshots";
-import { DragonPageHeader } from "@core/ui/dragon/DragonUI";
+import { DragonPageHeader, DragonSettingsFrame } from "@core/ui/dragon/DragonUI";
 import { VdPluginManager } from "@core/vendetta/plugins";
 import { isCorePlugin, isPluginInstalled, registeredPlugins } from "@lib/addons/plugins";
 import { findAssetId } from "@lib/api/assets";
@@ -182,16 +182,22 @@ export default function Security() {
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 38 + bottom }}>
             <Stack style={{ paddingVertical: 24, paddingHorizontal: 12 }} spacing={24}>
                 <DragonPageHeader title="DragonGuard" eyebrow="DRAGONCORD" subtitle={t("What DragonCord checked about the code that runs in Discord. Nothing shows as fine here without a check behind it.")} />
-                <TableRowGroup title={t("Updates")}>
-                    <BundleRows status={status} />
-                </TableRowGroup>
-                <TableRowGroup title={t("If something breaks")}>
-                    <SafeModeRow />
-                    <SnapshotRow />
-                </TableRowGroup>
-                <TableRowGroup title={t("Plugins")}>
-                    <PluginRows />
-                </TableRowGroup>
+                <DragonSettingsFrame>
+                    <TableRowGroup title={t("Updates")}>
+                        <BundleRows status={status} />
+                    </TableRowGroup>
+                </DragonSettingsFrame>
+                <DragonSettingsFrame>
+                    <TableRowGroup title={t("If something breaks")}>
+                        <SafeModeRow />
+                        <SnapshotRow />
+                    </TableRowGroup>
+                </DragonSettingsFrame>
+                <DragonSettingsFrame>
+                    <TableRowGroup title={t("Plugins")}>
+                        <PluginRows />
+                    </TableRowGroup>
+                </DragonSettingsFrame>
             </Stack>
         </ScrollView>
     </ErrorBoundary>;

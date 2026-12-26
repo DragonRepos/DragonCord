@@ -9,6 +9,7 @@ mock.module(SRC + "lib/addons/themes/builtin/dragoncord-wallpaper.png", () => ({
 
 const builtin = await import(SRC + "lib/addons/themes/builtin/index.ts");
 const { contrast, toOklab } = await import(SRC + "lib/addons/themes/builtin/palette.ts");
+const { dragonColors } = await import(SRC + "lib/ui/dragonPalette.ts");
 
 // Which raw color Discord 353 draws each of these from, in its darker (dark) and light themes
 const DARK = { text: 4, strong: 1, muted: 29, icon: 23, channelIcon: 35, chat: 86, card: 79, lowest: 92, floating: 73, brandText: "BLURPLE_36", brandControl: "BRAND_360" };
@@ -86,11 +87,55 @@ describe("each built-in theme", () => {
     test("only the DragonCord theme has the DragonCord emblem wallpaper", () => {
         expect(themes.filter((t: any) => t.background).map((t: any) => t.name)).toEqual(["DragonCord"]);
         const dragoncord = themes.find((t: any) => t.name === "DragonCord")!;
-        // DragonCord's own palette, exactly: night for the chat, panel for cards, paper for text
-        expect(dragoncord.rawColors!.NEUTRAL_86).toBe("#10182a");
-        expect(dragoncord.rawColors!.NEUTRAL_79).toBe("#162137");
-        expect(dragoncord.rawColors!.NEUTRAL_1).toBe("#f3f6fb");
-        expect(dragoncord.rawColors!.BRAND_500).toBe("#3d74e0");
-        expect(dragoncord.rawColors!.BRAND_360).toBe("#9ccbff");
+        // DragonCord's theme and own panels now share a single palette.
+        expect(dragoncord.rawColors!.NEUTRAL_86).toBe(dragonColors.background);
+        expect(dragoncord.rawColors!.NEUTRAL_79).toBe(dragonColors.panel);
+        expect(dragoncord.rawColors!.NEUTRAL_73).toBe(dragonColors.panelHigh);
+        expect(dragoncord.rawColors!.NEUTRAL_92).toBe(dragonColors.canvas);
+        expect(dragoncord.rawColors!.NEUTRAL_1).toBe(dragonColors.text);
+        expect(dragoncord.rawColors!.BRAND_500).toBe(dragonColors.accentStrong);
+        expect(dragoncord.rawColors!.BRAND_360).toBe(dragonColors.accent);
+    });
+});
+
+describe("DragonCord Blueprint surfaces reach the host's supported roles without changing other themes", () => {
+    const theme = builtin.builtinTheme("dragoncord:theme/dragoncord")!;
+    const semantic = theme.semanticColors!;
+    const aliases = [
+        ["BG_BASE_PRIMARY", "BACKGROUND_BASE_LOW", "BACKGROUND_PRIMARY", "CHAT_BACKGROUND"],
+        ["BG_BASE_SECONDARY", "BACKGROUND_BASE_LOWER", "BACKGROUND_SECONDARY", "CARD_SECONDARY_BG"],
+        ["BG_BASE_TERTIARY", "BACKGROUND_BASE_LOWEST", "BACKGROUND_TERTIARY"],
+        ["CARD_BACKGROUND_DEFAULT", "CARD_PRIMARY_BG"],
+        ["BG_SURFACE_OVERLAY", "BACKGROUND_FLOATING", "BACKGROUND_SURFACE_HIGH"],
+        ["INPUT_BACKGROUND_DEFAULT", "CHAT_INPUT_BACKGROUND", "MOBILE_CHATINPUT_BACKGROUND_DEFAULT"],
+        ["BACKGROUND_MODIFIER_SELECTED", "BACKGROUND_MOD_STRONG"],
+    ];
+
+    test("aliases map consistently and the card / overlay / base / border colors are distinctly blue", () => {
+        for (const [first, ...others] of aliases) {
+            expect(semantic[first]).toHaveLength(2);
+            for (const other of others) expect(semantic[other]).toEqual(semantic[first]);
+        }
+        expect(semantic.BG_BASE_PRIMARY[0]).toBe(dragonColors.background);
+        expect(semantic.BG_BASE_SECONDARY[0]).toBe(dragonColors.panel);
+        expect(semantic.BG_SURFACE_OVERLAY[0]).toBe(dragonColors.panelHigh);
+        expect(semantic.BORDER_SUBTLE[0]).toBe(dragonColors.border);
+        expect(new Set([semantic.BG_BASE_PRIMARY[0], semantic.BG_BASE_SECONDARY[0], semantic.BG_SURFACE_OVERLAY[0], semantic.BORDER_SUBTLE[0]]).size).toBe(4);
+        for (const other of themes.filter((item: any) => item.name !== "DragonCord")) {
+            for (const [name] of aliases) expect(other.semanticColors?.[name]).toBeUndefined();
+        }
+    });
+
+    test("real semantic surface roles have readable text at dark and light anchors", () => {
+        for (const [mode, index] of [["dark", 0], ["light", 1]] as const) {
+            const at = mode === "dark" ? DARK : LIGHT;
+            const gray = (n: number) => theme.rawColors![`NEUTRAL_${n}`];
+            for (const [role] of aliases) {
+                const background = semantic[role][index] as string;
+                expect(contrast(gray(at.text), background)).toBeGreaterThanOrEqual(7);
+                expect(contrast(gray(at.muted), background)).toBeGreaterThanOrEqual(4.5);
+                expect(contrast(semantic.TEXT_LINK[index] as string, background)).toBeGreaterThanOrEqual(4.5);
+            }
+        }
     });
 });

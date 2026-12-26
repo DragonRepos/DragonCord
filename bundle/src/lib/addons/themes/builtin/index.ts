@@ -14,6 +14,7 @@
  */
 
 import { tx } from "@core/i18n";
+import { dragonColors, dragonSemanticSurfaces, dragonThemeGrays } from "@lib/ui/dragonPalette";
 
 import type { VendettaThemeManifest } from "../colors/types";
 import wallpaper from "./dragoncord-wallpaper.png";
@@ -35,13 +36,6 @@ interface Preset {
     wallpaper?: boolean;
 }
 
-// The DragonCord palette (DragonCord PC's dragoncordUi.css): night, panel, panel-hi, line, line-strong, dim, mist, paper
-const DRAGONCORD_GRAYS: Array<[number, string]> = [
-    [1, "#f3f6fb"], [2, "#eff3f9"], [5, "#e6ebf3"], [8, "#dce2ec"], [15, "#c3ccdc"], [23, "#a6b2c8"], [29, "#8d9bb5"],
-    [35, "#71809b"], [43, "#55637f"], [55, "#33456a"], [64, "#253452"], [71, "#213050"], [73, "#1d2b46"], [76, "#1a2640"],
-    [79, "#162137"], [82, "#131c31"], [86, "#10182a"], [92, "#0b1120"], [100, "#03060d"],
-];
-
 const PRESETS: Preset[] = [
     { key: "neon-evolution", name: "DragonCord Neon Evolution", description: tx("Electric blue on midnight black, without a wallpaper for a clean, lightweight interface."), accent: "#397bff", light: "#9ccbff", background: "#080d18" },
     { key: "obsidian", name: "DragonCord Obsidian", description: tx("Near-black surfaces with icy blue highlights."), accent: "#619bff", background: "#090a0d" },
@@ -49,10 +43,10 @@ const PRESETS: Preset[] = [
         key: "dragoncord",
         name: "DragonCord",
         description: tx("DragonCord's own colors: night blue and ice, with the dragon emblem in the chat."),
-        accent: "#3d74e0",
-        light: "#9ccbff",
-        background: "#10182a",
-        grays: DRAGONCORD_GRAYS,
+        accent: dragonColors.accentStrong.toLowerCase(),
+        light: dragonColors.accent.toLowerCase(),
+        background: dragonColors.background.toLowerCase(),
+        grays: dragonThemeGrays,
         wallpaper: true,
     },
     { key: "midnight", name: "Midnight", description: tx("Deep blue with a soft periwinkle accent."), accent: "#7aa2ff", background: "#0d1424" },
@@ -138,6 +132,7 @@ function makeTheme(preset: Preset): VendettaThemeManifest {
             CONTROL_BRAND_FOREGROUND: brandControl,
             CONTROL_BRAND_FOREGROUND_NEW: brandControl,
             CONTROL_PRIMARY_TEXT_DEFAULT: [onAccent, onAccent],
+            ...(preset.key === "dragoncord" ? dragonSemanticSurfaces(grays) : {}),
         },
         rawColors,
     };

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { collectDragonDiagnostics, dragonColors, readPageTiming, recordPageTiming, shouldAnimate, twoColumns } from "../src/core/ui/dragon/model";
+import { collectDragonDiagnostics, dragonColors, dragonMotion, motionWindow, readPageTiming, recordPageTiming, shouldAnimate, twoColumns } from "../src/core/ui/dragon/model";
 
 describe("DragonUI adaptive layout and motion", () => {
     test("honors both the local animation preference and OS reduced motion", () => {
@@ -16,6 +16,19 @@ describe("DragonUI adaptive layout and motion", () => {
         expect(twoColumns(440, 1.4)).toBe(false);
     });
 
+    test("staggered sections are finite, bounded, and share one progress window", () => {
+        expect(motionWindow(0)).toEqual([0, 0.64]);
+        expect(motionWindow(1)[0]).toBeCloseTo(0.12);
+        expect(motionWindow(2)[0]).toBeCloseTo(0.24);
+        expect(motionWindow(3)[1]).toBeCloseTo(1);
+        expect(motionWindow(500)).toEqual(motionWindow(3));
+        expect(motionWindow(-1)).toEqual(motionWindow(0));
+        expect(motionWindow(Number.NaN)).toEqual(motionWindow(0));
+        expect(dragonMotion.duration).toBeLessThan(400);
+        expect(dragonMotion.pressDuration).toBeLessThan(150);
+        expect(dragonMotion.pressScale).toBeGreaterThan(0.96);
+    });
+
     test("the main palette has AA contrast for normal and muted text", () => {
         function luminance(hex: string) {
             const linear = hex.slice(1).match(/.{2}/g)!.map(part => {
@@ -25,7 +38,7 @@ describe("DragonUI adaptive layout and motion", () => {
             return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
         }
         for (const fg of [dragonColors.text, dragonColors.muted, dragonColors.accent]) {
-            for (const bg of [dragonColors.background, dragonColors.panel]) {
+            for (const bg of [dragonColors.canvas, dragonColors.background, dragonColors.panel, dragonColors.panelHigh, dragonColors.pressed]) {
                 expect((luminance(fg) + 0.05) / (luminance(bg) + 0.05)).toBeGreaterThanOrEqual(4.5);
             }
         }

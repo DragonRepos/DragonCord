@@ -1,20 +1,14 @@
 import type { Timings } from "@core/timings";
 
-/** DragonUI's own palette; it does not overwrite the user's Discord theme. */
-export const dragonColors = {
-    background: "#080D18",
-    panel: "#101A2B",
-    pressed: "#192940",
-    border: "#315381",
-    accent: "#79ABFF",
-    accentStrong: "#397BFF",
-    text: "#F3F6FB",
-    muted: "#B7C7DF",
-    green: "#92E7BE",
-    warning: "#FFD69C",
-} as const;
+// Keep the app-owned surfaces and the optional DragonCord theme on the same tokens.
+export { dragonColors } from "@lib/ui/dragonPalette";
 
-export const dragonMotion = { duration: 220, shift: 6, opacity: 0.9 } as const;
+export const dragonMotion = { duration: 320, shift: 7, opacity: 0.86, pressDuration: 110, pressScale: 0.978 } as const;
+
+export function motionWindow(phase: number): [number, number] {
+    const start = Math.min(3, Math.max(0, Number.isFinite(phase) ? Math.floor(phase) : 0)) * 0.12;
+    return [start, Math.min(1, start + 0.64)];
+}
 
 export function shouldAnimate(preferred: boolean, reduced: boolean | undefined): boolean {
     // When the accessibility preference is not known, leave all content visible and still.
