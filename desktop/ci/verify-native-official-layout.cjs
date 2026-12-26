@@ -11,14 +11,13 @@ const path = require("node:path");
 const os = require("node:os");
 const https = require("node:https");
 const crypto = require("node:crypto");
-const { execFile } = require("node:child_process");
-const { promisify } = require("node:util");
 const { pipeline } = require("node:stream/promises");
 const { Transform } = require("node:stream");
 const unzipper = require("unzipper");
 const { createNativePatchManager } = require("../src/native-patch.cjs");
 
-const run = promisify(execFile);
+const { verifyDiscordPublisher } = require("../src/windows-authenticode.cjs");
+
 const COMMON_ASAR = "f63872f24e127074ab56efbbae83274181f8401a9eeacfccd7a39f6323a7f760";
 const FIXTURES = Object.freeze([
     {
@@ -70,17 +69,7 @@ async function download(fixture, dest) {
     assert.equal(hash.digest("hex"), fixture.setup, "official installer SHA-256 changed");
 }
 async function assertOfficialCertificate(executable) {
-    const ps = path.join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-    const cmd = [
-        "$ErrorActionPreference = 'Stop';",
-        "$s = Get-AuthenticodeSignature -LiteralPath $env:DC_NATIVE_VERIFY_FILE;",
-        "if ($s.Status -ne 'Valid' -or -not $s.SignerCertificate) { throw 'Expected a Valid Windows Authenticode signature.' };",
-        "$s.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false);",
-    ].join(" ");
-    const { stdout } = await run(ps, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", cmd], {
-        timeout: 20000, maxBuffer: 8192, windowsHide: true, env: { ...process.env, DC_NATIVE_VERIFY_FILE: executable },
-    });
-    assert.match(stdout.trim(), /^discord,?\s+inc\.?$/i, "unexpected PE signer, fixture rejected");
+    assert(await verifyDiscordPublisher(executable), "unexpected PE signer, fixture rejected");
 }
 async function sliceOverlay(file, offset, dest, length) {
     // The Setup EXE is a signed PE which embeds a ZIP in DATA/131/1033.

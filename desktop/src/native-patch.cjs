@@ -4,6 +4,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
+const { verifyDiscordPublisher } = require("./windows-authenticode.cjs");
 // Electron's normal fs interprets the archive as a directory. Only raw file I/O belongs here.
 const fs = process.versions.electron ? require("original-fs") : require("node:fs");
 const fsp = fs.promises;
@@ -359,11 +360,7 @@ async function windowsClosed({ exeName }) {
   return !stdout.split(/\r?\n/).some(line => line.trimStart().toLowerCase().startsWith(`"${exeName.toLowerCase()}",`));
 }
 async function windowsPublisher({ executable }) {
-  const command = "try { $s = Get-AuthenticodeSignature -LiteralPath $env:DC_NATIVE_CHECK; if($s.Status -eq 'Valid' -and $s.SignerCertificate) { $s.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false) } } catch { exit 1 }";
-  const { stdout } = await runFile(windowsPath("WindowsPowerShell", "v1.0", "powershell.exe"),
-    ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command],
-    { windowsHide: true, timeout: 15000, maxBuffer: 8192, env: { ...process.env, DC_NATIVE_CHECK: executable } });
-  return /^discord,?\s+inc\.?$/i.test(stdout.trim());
+  return verifyDiscordPublisher(executable);
 }
 
 function createNativePatchManager({ localAppData = process.env.LOCALAPPDATA, platform = process.platform,
