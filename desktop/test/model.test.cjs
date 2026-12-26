@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
   DISCORD_ORIGIN, discordURL, bookmarkRoute, hostDocument, appearance, preferences, label,
-  recentVisit, navigateSection, palette, contrast, discordCSS,
+  recentVisit, navigateSection, palette, contrast, discordCSS, resolveSelfTestReport,
 } = require("../src/model.cjs");
 
 const DM = "/channels/@me/127123456789012345";
@@ -73,4 +73,24 @@ test("recent session routes are bounded, unique and ignore non-channel events", 
   for (let i = 1; i < 40; i++) items = recentVisit(items, "/channels/@me/1281234567890123" + String(i).padStart(2, "0"));
   assert.equal(items.length, 12);
   assert.equal(new Set(items).size, items.length);
+});
+
+test("self-test report accepts equivalent temp paths and blocks traversal or symlink escape", () => {
+  const path = require("node:path");
+  const os = require("node:os");
+  const base = path.resolve(os.tmpdir());
+  const alias = path.join(base, "SHORT~1");
+  const real = path.join(base, "Long Temporary Folder");
+  const outside = path.join(base, "Outside");
+  const canonicalize = value => {
+    if (value === alias || value === real) return real;
+    if (value === path.join(alias, "escape")) return outside;
+    return value;
+  };
+  assert.equal(resolveSelfTestReport(path.join(alias, "result.json"), real, canonicalize), path.join(real, "result.json"));
+  assert.equal(resolveSelfTestReport(path.join(real, "second.json"), alias, canonicalize), path.join(real, "second.json"));
+  assert.throws(() => resolveSelfTestReport(path.join(alias, "escape", "result.json"), real, canonicalize), /temporary directory/);
+  assert.throws(() => resolveSelfTestReport(path.join(base, "other.json"), alias, canonicalize), /temporary directory/);
+  assert.throws(() => resolveSelfTestReport(path.join(alias, "wrong.exe"), real, canonicalize), /temporary directory/);
+  assert.throws(() => resolveSelfTestReport("relative.json", real, canonicalize), /temporary directory/);
 });

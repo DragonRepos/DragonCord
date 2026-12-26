@@ -31,8 +31,14 @@ function Assert-WindowsExecutable([string]$Path) {
     } finally { $stream.Dispose() }
 }
 
-function Invoke-VerifiedProcess([string]$Exe, [string]$Arguments, [string]$Step, [int]$TimeoutMs = 90000) {
-    $process = Start-Process -FilePath $Exe -ArgumentList $Arguments -PassThru
+function Invoke-VerifiedProcess(
+    [string]$Exe, [string]$Arguments, [string]$Step, [int]$TimeoutMs = 90000,
+    [string]$Stdout = '', [string]$Stderr = ''
+) {
+    $options = @{ FilePath = $Exe; ArgumentList = $Arguments; PassThru = $true }
+    if ($Stdout) { $options.RedirectStandardOutput = $Stdout }
+    if ($Stderr) { $options.RedirectStandardError = $Stderr }
+    $process = Start-Process @options
     try {
         if (-not $process.WaitForExit($TimeoutMs)) {
             try { $process.Kill($true) } catch { }
@@ -43,11 +49,26 @@ function Invoke-VerifiedProcess([string]$Exe, [string]$Arguments, [string]$Step,
 }
 
 function Invoke-PackageSmoke([string]$Exe, [string]$Mode = '--self-test', [int]$MinimumChecks = 3) {
-    $resultFile = Join-Path ([System.IO.Path]::GetTempPath()) "dragoncord-$([Guid]::NewGuid().ToString('N')).json"
+    # Match the packaged app's Node temp-directory semantics. On Windows,
+    # GetTempPath can prefer TMP while Node prefers TEMP, including short aliases.
+    $nodeTemp = node -p "require('node:os').tmpdir()"
+    if ($LASTEXITCODE -ne 0 -or -not $nodeTemp -or -not [IO.Path]::IsPathFullyQualified($nodeTemp)) {
+        throw 'Unable to identify Node temporary directory.'
+    }
+    $prefix = Join-Path $nodeTemp "dragoncord-$([Guid]::NewGuid().ToString('N'))"
+    $resultFile = "$prefix.json"
+    $stdout = "$prefix.stdout.log"
+    $stderr = "$prefix.stderr.log"
+    $native = "$prefix.electron.log"
+    $previousLogging = $env:ELECTRON_ENABLE_LOGGING
+    $previousLogFile = $env:ELECTRON_LOG_FILE
+    $previousResult = $env:DRAGONCORD_SELF_TEST_RESULT
     $env:DRAGONCORD_SELF_TEST_RESULT = $resultFile
+    $env:ELECTRON_ENABLE_LOGGING = '1'
+    $env:ELECTRON_LOG_FILE = $native
     try {
         try {
-            Invoke-VerifiedProcess $Exe $Mode "Packaged $Mode $([System.IO.Path]::GetFileName($Exe))"
+            Invoke-VerifiedProcess $Exe $Mode "Packaged $Mode $([System.IO.Path]::GetFileName($Exe))" 90000 $stdout $stderr
         } catch {
             $reason = $_.Exception.Message
             # The isolated app reports a bounded, non-secret reason even on a failed launch.
@@ -71,9 +92,22 @@ function Invoke-PackageSmoke([string]$Exe, [string]$Mode = '--self-test', [int]$
         }
         Write-Host ('PASS {0}: {1}' -f [System.IO.Path]::GetFileName($Exe), ($result.checks -join ', '))
         return $result
+    } catch {
+        foreach ($log in @($stdout, $stderr, $native)) {
+            if (-not (Test-Path -LiteralPath $log -PathType Leaf)) { continue }
+            Get-Content -LiteralPath $log -Tail 8 -ErrorAction SilentlyContinue | ForEach-Object {
+                $line = ($_ -replace '[\x00-\x1f\x7f]', ' ') -replace '(https?://[^?\s]+)\?[^\s]+', '$1?[redacted]'
+                if ($line.Length -gt 0) {
+                    Write-Warning ('Packaged smoke diagnostic: ' + $line.Substring(0, [Math]::Min(400, $line.Length)))
+                }
+            }
+        }
+        throw
     } finally {
-        Remove-Item Env:DRAGONCORD_SELF_TEST_RESULT -ErrorAction SilentlyContinue
-        Remove-Item -LiteralPath $resultFile -ErrorAction SilentlyContinue
+        [Environment]::SetEnvironmentVariable('DRAGONCORD_SELF_TEST_RESULT', $previousResult)
+        [Environment]::SetEnvironmentVariable('ELECTRON_ENABLE_LOGGING', $previousLogging)
+        [Environment]::SetEnvironmentVariable('ELECTRON_LOG_FILE', $previousLogFile)
+        Remove-Item -LiteralPath @($resultFile, $stdout, $stderr, $native) -ErrorAction SilentlyContinue
     }
 }
 

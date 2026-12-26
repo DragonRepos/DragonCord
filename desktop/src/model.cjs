@@ -1,5 +1,8 @@
 "use strict";
 
+const path = require("node:path");
+const fs = require("node:fs");
+
 const DISCORD_ORIGIN = "https://discord.com";
 const DISCORD_HOME = "/channels/@me";
 const SHELL_URL = "dragoncord://app/index.html";
@@ -167,8 +170,26 @@ function discordCSS(input) {
   ].join("\n");
 }
 
+/** Test-only report destination, canonicalizing the existing parent and OS temp directory.
+ * Windows can expose the same location via a DOS 8.3 alias or a long path.
+ * Never grant permission to write outside that temp directory or overwrite an existing report.
+ */
+function resolveSelfTestReport(address, temporaryRoot, canonicalize = fs.realpathSync.native) {
+  const fail = () => { throw new Error("Expected a new .json self-test result under the temporary directory"); };
+  if (typeof address !== "string" || !path.isAbsolute(address) || path.extname(address) !== ".json") return fail();
+  let temporary, parent;
+  try {
+    temporary = canonicalize(temporaryRoot);
+    parent = canonicalize(path.dirname(address));
+  } catch { return fail(); }
+  const destination = path.join(parent, path.basename(address));
+  const relative = path.relative(temporary, destination);
+  if (!relative || relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) return fail();
+  return destination;
+}
+
 module.exports = {
   DISCORD_ORIGIN, DISCORD_HOME, SHELL_URL, ACCOUNT_HREF, DEFAULT_APPEARANCE, PRESETS,
   discordURL, bookmarkRoute, hostDocument, routeLabel, safeExternalURL, appearance, preferences,
-  label, recentVisit, navigateSection, palette, contrast, discordCSS,
+  label, recentVisit, navigateSection, palette, contrast, discordCSS, resolveSelfTestReport,
 };

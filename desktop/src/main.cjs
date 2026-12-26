@@ -8,12 +8,15 @@ const path = require("node:path");
 const {
   DISCORD_ORIGIN, DISCORD_HOME, SHELL_URL, ACCOUNT_HREF, PRESETS, DEFAULT_APPEARANCE,
   discordURL, bookmarkRoute, hostDocument, routeLabel, appearance, preferences, label,
-  recentVisit, navigateSection, palette, discordCSS,
+  recentVisit, navigateSection, palette, discordCSS, resolveSelfTestReport,
 } = require("./model.cjs");
 
-const selfTest = process.argv.includes("--self-test");
-const verifyHost = process.argv.includes("--verify-host") && !selfTest;
+const hasSwitch = name => process.argv.includes("--" + name) || app.commandLine.hasSwitch(name);
+const selfTest = hasSwitch("self-test");
+const verifyHost = hasSwitch("verify-host") && !selfTest;
 const inTest = selfTest || verifyHost;
+let smokeFinished = false;
+let selfTestDeadline;
 const SAFE = Object.freeze({
   nodeIntegration: false,
   nodeIntegrationInWorker: false,
@@ -37,22 +40,31 @@ const HOST_TABS = new Set(["chat", "voice", "profiles"]);
 const MAX_SETTING_BYTES = 64 * 1024;
 const SUPPORT = Object.freeze({ app: "DragonCord", vendor: "DragonCord contributors", official: DISCORD_ORIGIN });
 
-protocol.registerSchemesAsPrivileged([
-  { scheme: "dragoncord", privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: false } },
-  ...(selfTest ? [{ scheme: "dragoncord-test", privileges: { standard: true, secure: true } }] : []),
-]);
-app.setName("DragonCord");
-if (process.platform === "win32") app.setAppUserModelId("app.dragoncord.genesis.desktop");
-let temporaryProfile = "";
-if (inTest) {
-  temporaryProfile = fs.mkdtempSync(path.join(os.tmpdir(), "dragoncord-desktop-smoke-"));
-  app.setPath("userData", temporaryProfile);
-  app.setPath("sessionData", temporaryProfile);
-} else {
-  app.setPath("userData", path.join(app.getPath("appData"), "DragonCord-Genesis"));
+let singleInstance = false;
+try {
+  protocol.registerSchemesAsPrivileged([
+    { scheme: "dragoncord", privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: false } },
+    ...(selfTest ? [{ scheme: "dragoncord-test", privileges: { standard: true, secure: true } }] : []),
+  ]);
+  app.setName("DragonCord");
+  if (process.platform === "win32") app.setAppUserModelId("app.dragoncord.genesis.desktop");
+  if (inTest) {
+    const temporaryProfile = fs.mkdtempSync(path.join(os.tmpdir(), "dragoncord-desktop-smoke-"));
+    app.setPath("userData", temporaryProfile);
+    app.setPath("sessionData", temporaryProfile);
+  } else {
+    app.setPath("userData", path.join(app.getPath("appData"), "DragonCord-Genesis"));
+  }
+  singleInstance = inTest || app.requestSingleInstanceLock();
+  if (!singleInstance) app.quit();
+} catch (error) {
+  if (inTest) void finishSelfTest(error);
+  else throw error;
 }
-const singleInstance = inTest || app.requestSingleInstanceLock();
-if (!singleInstance) app.quit();
+if (inTest) {
+  process.on("uncaughtException", error => void finishSelfTest(error));
+  process.on("unhandledRejection", error => void finishSelfTest(error));
+}
 
 let window;
 let view;
@@ -74,7 +86,6 @@ let saveQueue = Promise.resolve();
 let navigationGeneration = 0;
 let cssApplied = false;
 let persistError = false;
-let selfTestDeadline;
 
 function settingsPath() { return path.join(app.getPath("userData"), "workspace.json"); }
 
@@ -491,19 +502,20 @@ async function start() {
   }
 }
 
-let smokeFinished = false;
 async function finishSelfTest(error, checks = []) {
   if (smokeFinished) return;
   smokeFinished = true;
   clearTimeout(selfTestDeadline);
-  const report = { ok: !error, checks, version: app.getVersion() };
+  const report = {
+    ok: !error, checks, version: app.getVersion(),
+    runtime: { platform: process.platform, arch: process.arch, electron: process.versions.electron, packaged: app.isPackaged },
+  };
   if (error) report.error = error instanceof Error ? error.message : String(error);
   try {
     const address = process.env.DRAGONCORD_SELF_TEST_RESULT;
     if (address) {
-      const relative = path.relative(os.tmpdir(), address);
-      if (!path.isAbsolute(address) || !relative || relative.startsWith("..") || path.isAbsolute(relative) || path.extname(relative) !== ".json") throw new Error("Expected a new .json self-test result under the temporary directory");
-      await fsp.writeFile(address, JSON.stringify(report, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
+      const destination = resolveSelfTestReport(address, os.tmpdir());
+      await fsp.writeFile(destination, JSON.stringify(report, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
     }
   } catch (writeError) {
     report.ok = false;
