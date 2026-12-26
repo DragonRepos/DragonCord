@@ -21,7 +21,7 @@ Los accesos de DragonDock son **Inicio**, **Chat**, **Voz**, **Perfiles**, **Stu
 - **Organizador** incorpora borradores manuales por canal, recordatorios persistentes, etiquetas privadas de enlaces, plantillas de comandos, estados de texto para copiar y relojes mundiales. Los datos se guardan en un archivo local separado de 48 KiB. Los avisos vencidos aparecen al volver a abrir DragonCord; no hay envíos automáticos ni notificaciones con la aplicación cerrada. Lee [la guía del organizador](ORGANIZER-MILESTONE.md).
 - Mira [el mapa de compatibilidad](MOBILE-PARITY.md) para saber qué no se puede portar directamente y qué queda pendiente.
 
-No incluye sincronización entre PC y móvil, reemplazo de controles de Discord, notificaciones de escritorio, compartir pantalla ni actualizaciones automáticas de PC en esta edición. Los enlaces a ventanas externas se bloquean en el espacio integrado. Cambiar a **Amigos** o recargar Discord en el menú superior vuelve a cargar la página; hazlo fuera de una llamada si quieres evitar interrupciones.
+No incluye sincronización entre PC y móvil, reemplazo de controles de Discord, notificaciones de escritorio ni compartir pantalla en esta edición. Los enlaces a ventanas externas se bloquean en el espacio integrado. Cambiar a **Amigos** o recargar Discord en el menú superior vuelve a cargar la página; hazlo fuera de una llamada si quieres evitar interrupciones.
 
 ## Privacidad y vuelta al aspecto oficial
 

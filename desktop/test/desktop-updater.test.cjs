@@ -176,7 +176,7 @@ test("portable saves separately, never overwrites an existing launcher", async t
   await assert.rejects(updater.savePortable(old), /exists/);
   assert.equal(await fs.readFile(old, "utf8"), "old launcher");
   const destination = path.join(parent, "DragonCord-new.exe");
-  assert.equal(await updater.savePortable(destination), destination);
+  assert.equal(await updater.savePortable(destination), await fs.realpath(destination));
   assert.deepEqual(await fs.readFile(destination), packageBytes);
   assert.equal(marks.at(-1), path.basename(destination));
 });

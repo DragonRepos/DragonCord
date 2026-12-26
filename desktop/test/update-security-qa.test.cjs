@@ -299,7 +299,7 @@ test("QA: Portable saves only a verified new file and refuses to overwrite an ex
   await assert.rejects(() => updater.savePortable(old));
   assert.deepEqual(await fs.readFile(old), sentinel);
   const next = path.join(root, "my-new-DragonCord.exe");
-  assert.equal(await updater.savePortable(next), next);
+  assert.equal(await updater.savePortable(next), await fs.realpath(next));
   assert.deepEqual(await fs.readFile(next), bytesFor("portable"));
   await assert.rejects(() => updater.savePortable(path.join(root, "not-an-executable.txt")));
 });
