@@ -56,7 +56,7 @@ jobs:
           npm run pack:win
           if ($LASTEXITCODE -ne 0) { throw 'Windows packaging failed' }
       - name: Launch packaged binaries, install and uninstall in CI, verify outputs
-        run: ./ci/verify-windows.ps1 -VerifySetup
+        run: ./ci/verify-windows.ps1 -VerifySetup -VerifyUpgrade
       - name: Verify the real signed-out Discord page, no credentials
         continue-on-error: true
         run: ./ci/verify-windows.ps1 -VerifyLiveHost

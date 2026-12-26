@@ -149,7 +149,8 @@ module.exports = async function runSelfTest(env, verifyHost = false) {
   assert.equal(state().appearance.accent, PRESETS.glacier.accent);
   assert.equal(disk.appearance.typeface, "mono");
   assert.equal(state().appearance.typeface, "mono");
-  assert.deepEqual(Object.keys(disk).sort(), ["appearance", "favorites", "plugins", "recentEnabled"]);
+  assert.deepEqual(Object.keys(disk).sort(), ["appearance", "favorites", "plugins", "recentEnabled", "updateAutomatic"]);
+  assert.equal(disk.updateAutomatic, true);
   checks.push("DragonUI Studio palette and system font changed in UI and saved to isolated profile");
   await openPlugins();
   const catalog = await evalLocal("window.dragonCord.pluginCatalog()");
@@ -235,6 +236,28 @@ module.exports = async function runSelfTest(env, verifyHost = false) {
   assert.equal((await readPreferences()).appearance.accent, PRESETS.obsidian.accent);
   await capture("system");
   checks.push("DragonBoost displays measured startup, DragonGuard reports actual browser settings, and DragonThemes and Fonts persist choices");
+  // The actual packaged Control Center is exercised, but the normal updater must be inert
+  // inside self-test: no network probe, cache write, policy toggle or OS handoff is allowed.
+  await clickLocal('[data-center-jump="updates-card"]');
+  await eventually(() => evalLocal('document.activeElement?.id === "updates-card"'), "updater shortcut did not focus the actual panel");
+  const updaterBefore = state().updates;
+  assert.equal(updaterBefore.version, state().version);
+  assert.equal(updaterBefore.supported, false);
+  assert.equal(updaterBefore.status, "unavailable");
+  assert.ok(["setup", "portable"].includes(updaterBefore.kind));
+  assert.equal(await evalLocal("typeof window.dragonCord.updateAction"), "function");
+  assert.equal(await evalLocal(select("#update-version") + ".textContent"), updaterBefore.version);
+  assert.equal(await evalLocal(select("#update-check") + ".disabled && " + select("#update-automatic") + ".disabled"), true);
+  assert.equal(await evalLocal(select("#update-download") + ".hidden && " + select("#update-handoff") + ".hidden"), true);
+  const workspaceBeforeUpdate = await fs.readFile(settingsPath(), "utf8");
+  for (const action of ["check", "download", "handoff", "releases", "automatic"]) {
+    await evalLocal("window.dragonCord.updateAction(" + JSON.stringify({ action, value: false, path: "ignored-fixture" }) + ")");
+    assert.deepEqual(state().updates, updaterBefore, "smoke-mode IPC must not start an update or hand off anything");
+  }
+  assert.equal(await fs.readFile(settingsPath(), "utf8"), workspaceBeforeUpdate, "inert update actions changed workspace settings");
+  await assert.rejects(() => fs.lstat(path.join(path.dirname(settingsPath()), "desktop-updates-v1")), { code: "ENOENT" });
+  checks.push("packaged updater Controls and isolated no-network/no-handoff smoke: " + updaterBefore.kind);
+
   await evalLocal("document.querySelector('.dock-link[data-nav=chat]').click()");
   const hosted = await eventually(() => contents() && state().hostStatus === "workspace" && state().cssApplied && contents(), "isolated host view or CSS did not become ready");
   assert.notEqual(hosted.session, local.session);

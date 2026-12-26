@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/organizer.css">
   <script src="/organizer.js" defer></script>
   <script src="/plugins.js" defer></script>
+  <script src="/updates.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -276,6 +277,7 @@
         <button type="button" class="outline-button" data-center-jump="boost-card">DragonBoost</button>
         <button type="button" class="outline-button" data-center-jump="guard-card">DragonGuard</button>
         <button type="button" class="outline-button" data-center-jump="recovery-card">DragonRecovery</button>
+        <button type="button" class="outline-button" data-center-jump="updates-card">Actualizaciones</button>
       </nav>
       <div class="system-grid">
         <section class="local-card themes-card" id="themes-card" aria-labelledby="themes-heading" tabindex="-1">
@@ -312,8 +314,24 @@
             <div class="field-row"><button type="submit" value="cancel" class="outline-button" autofocus>Cancelar</button><button type="submit" value="reset" class="primary-button">Restablecer</button></div>
           </form></dialog>
         </section>
+        <section class="local-card" id="updates-card" aria-labelledby="updates-heading" tabindex="-1">
+          <p class="eyebrow">06 / VERSIONES</p><h2 id="updates-heading">Actualizaciones de PC</h2>
+          <p class="system-copy">DragonCord verifica la firma y descarga las versiones Alpha desde GitHub. Tú decides cuándo abrir la actualización.</p>
+          <dl class="system-metrics"><div><dt>Versión instalada</dt><dd id="update-version">—</dd></div><div><dt>Canal</dt><dd>Windows · Alpha</dd></div></dl>
+          <label class="inline-toggle"><input type="checkbox" id="update-automatic"><span>Buscar y descargar automáticamente</span></label>
+          <p id="update-method" class="system-copy"></p>
+          <p id="update-status" class="feedback" aria-live="polite"></p>
+          <progress id="update-progress" aria-label="Descarga de la actualización" max="100" value="0" hidden></progress>
+          <div class="field-row">
+            <button type="button" class="outline-button" id="update-check">Buscar ahora</button>
+            <button type="button" class="primary-button" id="update-download" hidden>Descargar</button>
+            <button type="button" class="outline-button" id="update-cancel" hidden>Cancelar</button>
+            <button type="button" class="primary-button" id="update-handoff" hidden>Abrir instalador</button>
+            <button type="button" class="text-button" id="update-releases">Ver en GitHub</button>
+          </div>
+        </section>
         <section class="local-card" id="backup-card" aria-labelledby="backup-heading">
-          <p class="eyebrow">06 / COPIA LOCAL</p><h2 id="backup-heading">Copia de ajustes</h2>
+          <p class="eyebrow">07 / COPIA LOCAL</p><h2 id="backup-heading">Copia de ajustes</h2>
           <p class="system-copy">Exporta solo apariencia, activaciones y opciones. No incluye notas, favoritos, sesión ni datos de Discord.</p>
           <label for="settings-backup">Ajustes DragonCord Desktop (JSON)</label><textarea id="settings-backup" rows="4" maxlength="24000" spellcheck="false"></textarea>
           <div class="field-row"><button type="button" class="outline-button" id="settings-export">Generar copia</button><button type="button" class="outline-button" id="settings-restore">Aplicar copia</button></div>
@@ -458,7 +476,7 @@
 
   <footer class="footer">
     <div><span class="mini-dot" aria-hidden="true"></span><span id="bottom-note">Datos y preferencias en este equipo</span></div>
-    <div class="footer-right"><button type="button" class="text-button" id="quick-toolbox" hidden>Acciones</button><button type="button" class="text-button organizer-due" id="organizer-due" aria-label="Ver avisos pendientes" hidden>0 avisos</button><button type="button" class="text-button" id="quick-timing" title="Abrir DragonBoost" hidden>Arranque</button><button type="button" class="text-button" id="quick-note" hidden>Nota</button><label id="quick-theme-label" class="quick-theme" hidden><span>Tema</span><select id="quick-theme" aria-label="Cambiar tema rápido"></select></label><span id="permissions-note" hidden></span><button type="button" class="text-button" id="clear-permissions" hidden>Restablecer permisos</button><span id="version-text"></span></div>
+    <div class="footer-right"><button type="button" class="text-button" id="update-badge" hidden>Actualización</button><button type="button" class="text-button" id="quick-toolbox" hidden>Acciones</button><button type="button" class="text-button organizer-due" id="organizer-due" aria-label="Ver avisos pendientes" hidden>0 avisos</button><button type="button" class="text-button" id="quick-timing" title="Abrir DragonBoost" hidden>Arranque</button><button type="button" class="text-button" id="quick-note" hidden>Nota</button><label id="quick-theme-label" class="quick-theme" hidden><span>Tema</span><select id="quick-theme" aria-label="Cambiar tema rápido"></select></label><span id="permissions-note" hidden></span><button type="button" class="text-button" id="clear-permissions" hidden>Restablecer permisos</button><span id="version-text"></span></div>
   </footer>
 
   <div id="plugin-effects" aria-hidden="true"><div id="plugin-snow" hidden></div><span id="plugin-cat" hidden>🐈</span></div>

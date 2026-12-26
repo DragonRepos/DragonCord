@@ -162,6 +162,7 @@ function render(state) {
   if (state.persistError) byId("studio-feedback").textContent = "No se pudo escribir el archivo local. Los cambios se mantienen solo en esta sesión.";
   window.dragonPlugins?.render(state, run);
   window.dragonOrganizer?.render(state, run);
+  window.dragonUpdates?.render(state, run);
 }
 
 async function run(action) {

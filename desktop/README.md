@@ -43,3 +43,42 @@ Para producir NSIS y portable x64 en Windows, ejecuta npm run pack:win. El flujo
 El ejecutable admite --self-test para una prueba sin tráfico de red, en un perfil temporal, y --verify-host para comprobar que la pantalla pública de inicio de sesión de Discord llega por HTTPS sin usar credenciales. Comprueban el punto de entrada, no una cuenta real ni una llamada en vivo. En ambos modos se puede especificar una ruta nueva de resultado .json dentro de TEMP mediante DRAGONCORD_SELF_TEST_RESULT.
 
 Mira [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) para créditos y licencias. Discord es marca de Discord Inc. Este proyecto no está afiliado ni avalado por Discord.
+
+## Actualizaciones verificadas de Windows
+
+Alpha 3 y anteriores no tienen actualizador. Para empezar, instala o abre una vez
+**v2.2.0 Alpha 4** desde [GitHub Releases](https://github.com/DragonRepos/DragonCord/releases).
+Cierra antes las ventanas de la versión anterior. Se conserva el perfil de DragonCord.
+
+- En **Centro → Actualizaciones**, DragonCord busca una versión Alpha nueva unos
+  segundos después de abrirlo y luego cada seis horas. Si está activada la opción,
+  descarga el ejecutable verificado en segundo plano. Puedes desactivarla, buscar
+  o descargar manualmente y cancelar una transferencia.
+- Si usas **Setup**, el botón **Abrir instalador** solicita confirmación, abre el
+  asistente de Windows y cierra la copia anterior. Finaliza la instalación para
+  iniciar la nueva. Si usas **Portable**, guarda una nueva copia sin reemplazar
+  la anterior, cierra DragonCord y abre el archivo nuevo. Usa esa copia en adelante.
+- No se ejecutan instaladores automáticamente. Se conserva la marca de Internet
+  de Windows; la firma de distribución de DragonCord no es una firma Authenticode
+  de Windows. Si el sistema bloquea un archivo, no desactives esa protección.
+- Solo se consulta el repositorio público, sin tokens, cookies ni datos de Discord.
+  El cliente solo acepta un manifiesto de escritorio con la clave fijada, una versión
+  creciente y un ejecutable del tamaño y SHA-256 firmados. Si algo falla, se
+  conserva la versión actual. La actualización de Android es independiente.
+
+### Publicar una actualización verificable
+
+Usa los dos ejecutables comprobados, ambos de la misma versión y commit.
+Solo en el trabajo de promoción de releases, con el secreto ya configurado:
+
+```text
+node desktop/scripts/sign-update.cjs <directorio-de-archivos-verificados> <versión> <commit>
+```
+
+El comando exige la clave fijada y crea `desktop-update.json` y `desktop-update.sig`.
+Adjunta ambos al mismo prerelease `v<versión>`, junto a los dos ejecutables exactos.
+La firma DER ECDSA P-256/SHA-256 cubre el prefijo ASCII
+`DragonCord Desktop Update Manifest v1` seguido de un NUL y del manifiesto sin
+modificar. La clave privada se usa solo en la promoción; los clientes incluyen
+únicamente la clave pública. Una release sin ambos archivos firmados no se
+ofrece como actualización automática.

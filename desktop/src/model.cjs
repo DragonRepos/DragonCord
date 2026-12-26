@@ -135,7 +135,7 @@ function preferences(input) {
       if (favorites.length === 24) break;
     }
   }
-  return { appearance: appearance(source.appearance), favorites, recentEnabled: source.recentEnabled === true, plugins: pluginPrefs(source.plugins, bookmarkRoute, messageBookmarkRoute) };
+  return { appearance: appearance(source.appearance), favorites, recentEnabled: source.recentEnabled === true, updateAutomatic: source.updateAutomatic !== false, plugins: pluginPrefs(source.plugins, bookmarkRoute, messageBookmarkRoute) };
 }
 function desktopSettingsBackup(prefs) {
   const validated = preferences(prefs);

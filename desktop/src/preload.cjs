@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld("dragonCord", Object.freeze({
   pluginTool: invoke("plugin-tool"), selectTheme: invoke("select-theme"), selectFont: invoke("select-font"),
   settingsExport: invoke("settings-export"), settingsRestore: invoke("settings-restore"),
   organizerAction: invoke("organizer-action"), organizerText: invoke("organizer-text"), organizerOpen: invoke("organizer-open"),
+  updateAction: invoke("update-action"),
   settingRecent: invoke("setting-recent"), favoriteAdd: invoke("favorite-add"), favoriteRemove: invoke("favorite-remove"),
   onState(listener) {
     if (typeof listener !== "function") return () => {};

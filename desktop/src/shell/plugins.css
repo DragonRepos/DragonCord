@@ -99,3 +99,5 @@
 #settings-restore-confirm::backdrop { background:#050b19be; }
 #settings-restore-confirm p { margin:8px 0; }
 #plugin-cat { position:absolute;top:0;left:0;transform:translate(15px,15px);display:block;text-shadow:0 0 8px var(--accent);font-size:21px;transition:transform 420ms ease-out; }
+
+#update-progress { width: 100%; accent-color: var(--accent); }

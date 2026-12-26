@@ -8,6 +8,8 @@ const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { atomicWriteUtf8 } = require("./atomic-save.cjs");
+const { createUpdater } = require("./desktop-updater.cjs");
+const { RELEASES_PAGE, assetName } = require("./update-protocol.cjs");
 const {
   DISCORD_ORIGIN, DISCORD_HOME, SHELL_URL, ACCOUNT_HREF, PRESETS, THEME_NAMES, TYPEFACES, DEFAULT_APPEARANCE,
   discordURL, bookmarkRoute, messageBookmarkRoute, hostDocument, routeLabel, appearance, preferences, label,
@@ -40,7 +42,7 @@ const TEST_URL = "dragoncord-test://fixture/index.html";
 const SHELL_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'; connect-src 'none'; object-src 'none'";
 const MIME = new Map([
   ["/index.html", "text/html; charset=utf-8"], ["/app.js", "text/javascript; charset=utf-8"],
-  ["/app.css", "text/css; charset=utf-8"], ["/plugins.js", "text/javascript; charset=utf-8"], ["/plugins.css", "text/css; charset=utf-8"], ["/organizer.js", "text/javascript; charset=utf-8"], ["/organizer.css", "text/css; charset=utf-8"], ["/dragoncord.png", "image/png"],
+  ["/app.css", "text/css; charset=utf-8"], ["/plugins.js", "text/javascript; charset=utf-8"], ["/plugins.css", "text/css; charset=utf-8"], ["/organizer.js", "text/javascript; charset=utf-8"], ["/organizer.css", "text/css; charset=utf-8"], ["/updates.js", "text/javascript; charset=utf-8"], ["/dragoncord.png", "image/png"],
 ]);
 const HOST_TABS = new Set(["chat", "voice", "profiles"]);
 const MAX_SETTING_BYTES = 128 * 1024;
@@ -108,6 +110,121 @@ let organizerError = "";
 let organizerErrorCode = null;
 const safeErrorCode = error => typeof error?.code === "string" && /^E[A-Z0-9]{2,20}$/.test(error.code) ? error.code : "UNKNOWN";
 let organizerTimer;
+let updater;
+let updateStartTimer;
+let updatePeriodicTimer;
+let updateHandoffBusy = false;
+let updatePreferenceBusy = false;
+let updateFeedback = "";
+const updateKind = process.env.PORTABLE_EXECUTABLE_FILE ? "portable" : "setup";
+
+function initializeUpdater() {
+  const supported = !inTest && app.isPackaged && process.platform === "win32" && process.arch === "x64";
+  updater = createUpdater({
+    version: app.getVersion(), kind: updateKind, root: path.join(app.getPath("userData"), "desktop-updates-v1"),
+    enabled: prefs.updateAutomatic, supported, onState: publishState,
+  });
+  if (!updater.getState().supported) return;
+  void updater.restoreCached(); // Local only; retain a ready download even when automatic checks are off.
+  const automatic = () => {
+    if (prefs.updateAutomatic && !themeDisabled && !updateHandoffBusy) void updater.check({ autoDownload: true });
+  };
+  updateStartTimer = setTimeout(automatic, 5000);
+  updatePeriodicTimer = setInterval(automatic, 6 * 60 * 60 * 1000);
+  updateStartTimer.unref?.();
+  updatePeriodicTimer.unref?.();
+}
+function stopUpdater() {
+  clearTimeout(updateStartTimer);
+  clearInterval(updatePeriodicTimer);
+  updater?.close();
+}
+async function handoffUpdate() {
+  if (updateHandoffBusy || !window || window.isDestroyed() || !updater?.getState().ready) return;
+  updateHandoffBusy = true;
+  updateFeedback = "";
+  publishState();
+  try {
+    if (updateKind === "portable") {
+      const offer = updater.getState();
+      const choice = await dialog.showSaveDialog(window, {
+        title: "Guardar la nueva versión portátil",
+        defaultPath: path.join(app.getPath("downloads"), assetName(offer.nextVersion, "portable")),
+        filters: [{ name: "DragonCord para Windows", extensions: ["exe"] }],
+        buttonLabel: "Guardar copia verificada",
+      });
+      if (choice.canceled || !choice.filePath) return;
+      const saved = await updater.savePortable(choice.filePath);
+      updateFeedback = "Copia guardada. Cierra DragonCord y abre el nuevo archivo. El ejecutable anterior no se reemplaza.";
+      shell.showItemInFolder(saved);
+      return;
+    }
+    const choice = await dialog.showMessageBox(window, {
+      type: "question", buttons: ["Cancelar", "Abrir instalador y cerrar DragonCord"], defaultId: 0, cancelId: 0, noLink: true,
+      title: "Instalar actualización de DragonCord", message: "¿Abrir el instalador verificado?",
+      detail: "Se abrirá el asistente de Windows. Tus ajustes y tu sesión se conservan. La edición Alpha no tiene firma Authenticode: no desactives la protección de Windows.",
+    });
+    if (choice.response !== 1) return;
+    // Do not hand over the app while its profile has pending writes.
+    await Promise.all([saveQueue, organizerQueue]);
+    const verified = await updater.prepareHandoff();
+    const result = await shell.openPath(verified.file);
+    if (result !== "") throw new Error("Windows could not open the installer");
+    app.quit();
+  } catch (error) {
+    updateFeedback = updater?.userError(error) ?? "No se pudo abrir la actualización.";
+  } finally {
+    updateHandoffBusy = false;
+    publishState();
+  }
+}
+function installUpdaterActions() {
+  handle("update-action", async value => {
+    if (inTest || !value || typeof value !== "object" || Array.isArray(value) || typeof value.action !== "string") return state();
+    if (value.action === "releases") {
+      await shell.openExternal(RELEASES_PAGE).catch(() => { updateFeedback = "No se pudo abrir GitHub."; });
+      return state();
+    }
+    if (!updater?.getState().supported || updateHandoffBusy || updatePreferenceBusy) return state();
+    updateFeedback = "";
+    switch (value.action) {
+      case "check":
+        void updater.check();
+        break;
+      case "download":
+        void updater.download();
+        break;
+      case "cancel":
+        updater.cancel();
+        break;
+      case "automatic": {
+        if (typeof value.value !== "boolean" || value.value === prefs.updateAutomatic) break;
+        updatePreferenceBusy = true;
+        const previous = prefs.updateAutomatic;
+        const requested = value.value;
+        prefs.updateAutomatic = requested;
+        if (!requested) updater.setAutomatic(false);
+        publishState();
+        try {
+          if (await saveSettings()) {
+            updater.setAutomatic(requested);
+            if (requested && !themeDisabled) void updater.check({ autoDownload: true });
+          } else {
+            prefs.updateAutomatic = previous;
+            updater.setAutomatic(previous);
+            updateFeedback = "No se pudo guardar la preferencia. No se ha cambiado.";
+          }
+        } finally { updatePreferenceBusy = false; }
+        break;
+      }
+      case "handoff":
+        await handoffUpdate();
+        break;
+    }
+    return state();
+  });
+}
+
 const organizerContext = () => ({ enabled: prefs.plugins.enabled, safeMode: themeDisabled, now: Date.now() });
 const organizerSnapshot = () => {
   const view = organizerView(organizer, organizerContext());
@@ -234,6 +351,10 @@ function state() {
       metrics: { startupMs, hostLoadMs },
     },
     organizer: organizerSnapshot(),
+    updates: {
+      ...(updater?.getState() ?? { supported: false, version: app.getVersion(), kind: updateKind, automatic: prefs.updateAutomatic, status: "unavailable" }),
+      handoffBusy: updateHandoffBusy, preferenceBusy: updatePreferenceBusy, feedback: updateFeedback,
+    },
     guard: {
       sandbox: SAFE.sandbox, contextIsolation: SAFE.contextIsolation, nodeIntegration: SAFE.nodeIntegration,
       liveHost: live && discordURL(wc.getURL()) ? DISCORD_ORIGIN : null, screenCaptureAllowed: false,
@@ -649,6 +770,7 @@ function installActions() {
   handle("safe-mode", async value => {
     if (typeof value !== "boolean") return state();
     themeDisabled = value;
+    if (value) updater?.cancel();
     if (!keepRecents()) recents = [];
     reflow();
     await applyTheme();
@@ -709,6 +831,8 @@ async function start() {
   installProtocols();
   permissions(hostSession);
   installActions();
+  installUpdaterActions();
+  initializeUpdater();
   window = new BrowserWindow({
     title: "DragonCord Genesis", width: 1380, height: 900, minWidth: 850, minHeight: 625,
     backgroundColor: "#080f1b", icon: path.join(__dirname, "shell", "dragoncord.png"), show: false,
@@ -721,6 +845,7 @@ async function start() {
   for (const event of ["focus", "blur"]) window.on(event, () => { reflow(); publishState(); });
   window.webContents.once("did-finish-load", () => { startupMs = elapsed(startedAt); publishState(); });
   window.on("closed", () => {
+    stopUpdater();
     clearTimeout(organizerTimer);
     organizerTimer = undefined;
     const wc = contents();
@@ -770,6 +895,7 @@ if (singleInstance) {
     if (window?.isMinimized()) window.restore();
     window?.focus();
   });
+  app.on("before-quit", stopUpdater);
   app.on("window-all-closed", () => app.quit());
   void app.whenReady().then(start).catch(error => {
     if (inTest) void finishSelfTest(error);

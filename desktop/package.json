@@ -1,6 +1,6 @@
 {
   "name": "dragoncord-desktop",
-  "version": "2.2.0-alpha.3",
+  "version": "2.2.0-alpha.4",
   "private": true,
   "description": "DragonCord Genesis for Windows, an unofficial workspace for the Discord web client",
   "author": "DragonCord contributors",
@@ -78,7 +78,7 @@
       "perMachine": false,
       "allowElevation": false,
       "allowToChangeInstallationDirectory": true,
-      "runAfterFinish": false,
+      "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
       "shortcutName": "DragonCord Genesis",
       "license": "../LICENSE"

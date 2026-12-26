@@ -1,6 +1,6 @@
 # Exercise artifacts exactly as produced by Electron Builder on an isolated Windows runner.
 # The optional install/uninstall trial is limited to disposable GitHub-hosted runners.
-param([switch]$VerifySetup, [switch]$VerifyLiveHost)
+param([switch]$VerifySetup, [switch]$VerifyLiveHost, [switch]$VerifyUpgrade)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -48,7 +48,10 @@ function Invoke-VerifiedProcess(
     } finally { $process.Dispose() }
 }
 
-function Invoke-PackageSmoke([string]$Exe, [string]$Mode = '--self-test', [int]$MinimumChecks = 3) {
+function Invoke-PackageSmoke(
+    [string]$Exe, [string]$Mode = '--self-test', [int]$MinimumChecks = 3,
+    [string]$ExpectedVersion = $version, [string]$ExpectedUpdaterKind = ''
+) {
     # Match the packaged app's Node temp-directory semantics. On Windows,
     # GetTempPath can prefer TMP while Node prefers TEMP, including short aliases.
     $nodeTemp = node -p "require('node:os').tmpdir()"
@@ -87,8 +90,11 @@ function Invoke-PackageSmoke([string]$Exe, [string]$Mode = '--self-test', [int]$
             throw "Packaged self-test did not produce evidence: $Exe"
         }
         $result = Get-Content -LiteralPath $resultFile -Raw | ConvertFrom-Json
-        if ($result.ok -ne $true -or $result.version -ne $version -or @($result.checks).Count -lt $MinimumChecks) {
+        if ($result.ok -ne $true -or $result.version -ne $ExpectedVersion -or @($result.checks).Count -lt $MinimumChecks) {
             throw "Packaged self-test missing successful assertions or correct version: $Exe"
+        }
+        if ($ExpectedUpdaterKind -and ('packaged updater Controls and isolated no-network/no-handoff smoke: ' + $ExpectedUpdaterKind) -notin @($result.checks)) {
+            throw 'The packaged updater did not identify the expected Windows installer or portable format.'
         }
         Write-Host ('PASS {0}: {1}' -f [System.IO.Path]::GetFileName($Exe), ($result.checks -join ', '))
         return $result
@@ -111,7 +117,7 @@ function Invoke-PackageSmoke([string]$Exe, [string]$Mode = '--self-test', [int]$
     }
 }
 
-function Invoke-SetupSmoke([string]$Setup, [string]$Unpacked) {
+function Invoke-SetupSmoke([string]$Setup, [string]$Unpacked, [switch]$Upgrade) {
     if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or -not $env:RUNNER_TEMP) {
         throw 'Installer smoke may run only in a clean GitHub-hosted Windows job.'
     }
@@ -119,12 +125,56 @@ function Invoke-SetupSmoke([string]$Setup, [string]$Unpacked) {
     $installDir = Join-Path $scratch 'installed'
     $installed = Join-Path $installDir 'DragonCord.exe'
     $uninstaller = Join-Path $installDir 'Uninstall DragonCord.exe'
+    $previousSetup = Join-Path $scratch 'verified-alpha3-setup.exe'
+    $previousVersion = '2.2.0-alpha.3'
+    $previousHash = '2d0e0edd25b655c97659824dc91b92737ef8cdcec371b20ad1192f4baa5cdafe'
+    $profileDir = ''
+    $settingsMarker = ''
+    $settingsHash = ''
+    $markerCreated = $false
+    $profileCreated = $false
     $result = $null
     if (Test-Path -LiteralPath $scratch) { throw 'Reserved installer scratch path already exists.' }
     $null = New-Item -Path $scratch -ItemType Directory
     try {
         # The NSIS /D= path must be the last argument and unquoted, even if it has spaces.
-        Invoke-VerifiedProcess $Setup "/S /currentuser /no-desktop-shortcut /D=$installDir" 'Per-user setup'
+        $installArgs = "/S /currentuser /no-desktop-shortcut /D=$installDir"
+        if ($Upgrade) {
+            # Pin the official old Windows release. Never run a download until its exact size and hash match.
+            $url = 'https://github.com/DragonRepos/DragonCord/releases/download/v2.2.0-alpha.3/DragonCord-Desktop-Setup-2.2.0-alpha.3-x64.exe'
+            curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 2 --max-time 180 --max-filesize 121743908 --output $previousSetup $url
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $previousSetup -PathType Leaf)) {
+                throw 'Unable to retrieve the pinned baseline installer.'
+            }
+            if ((Get-Item -LiteralPath $previousSetup).Length -ne 121743908 -or
+                (Get-FileHash -LiteralPath $previousSetup -Algorithm SHA256).Hash.ToLowerInvariant() -ne $previousHash) {
+                throw 'Pinned baseline installer failed size or SHA-256 verification.'
+            }
+            $null = Assert-WindowsExecutable $previousSetup
+            Invoke-VerifiedProcess $previousSetup $installArgs 'Verified Alpha 3 per-user setup'
+            $null = Invoke-PackageSmoke $installed '--self-test' 11 $previousVersion
+
+            # Use the product's actual Windows profile directory on a disposable runner. Never replace an existing settings file.
+            if (-not $env:APPDATA -or -not [IO.Path]::IsPathFullyQualified($env:APPDATA)) {
+                throw 'Unable to identify the disposable runner app-data directory.'
+            }
+            $profileDir = Join-Path (Resolve-Path -LiteralPath $env:APPDATA).Path 'DragonCord-Genesis'
+            $settingsMarker = Join-Path $profileDir 'workspace.json'
+            if (-not (Test-Path -LiteralPath $profileDir)) {
+                $null = New-Item -Path $profileDir -ItemType Directory
+                $profileCreated = $true
+            }
+            $profileItem = Get-Item -LiteralPath $profileDir
+            if (-not $profileItem.PSIsContainer -or ($profileItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw 'Disposable runner profile is not a plain directory.'
+            }
+            $setting = [Text.Encoding]::UTF8.GetBytes('{"appearance":{"accent":"#7bb2ee","typeface":"editorial"},"plugins":{"enabled":["dragoncord.calculator"]}}')
+            $stream = [IO.File]::Open($settingsMarker, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+            $markerCreated = $true
+            try { $stream.Write($setting, 0, $setting.Length) } finally { $stream.Dispose() }
+            $settingsHash = (Get-FileHash -LiteralPath $settingsMarker -Algorithm SHA256).Hash
+        }
+        Invoke-VerifiedProcess $Setup $installArgs 'Per-user setup'
         if ((Assert-WindowsExecutable $installed) -ne 0x8664) { throw 'Installed Electron is not x64.' }
         if ((Get-FileHash -LiteralPath $installed).Hash -ne (Get-FileHash -LiteralPath $Unpacked).Hash) {
             throw 'The installed executable does not match the packaged executable.'
@@ -134,23 +184,47 @@ function Invoke-SetupSmoke([string]$Setup, [string]$Unpacked) {
         if ((Get-FileHash -LiteralPath $installedAsar).Hash -ne (Get-FileHash -LiteralPath $originalAsar).Hash) {
             throw 'The installed app resources do not match the packaged resources.'
         }
-        $result = Invoke-PackageSmoke $installed
-    } finally {
-        if (Test-Path -LiteralPath $uninstaller -PathType Leaf) {
-            # Running a copied NSIS uninstaller with _?= returns its real exit status.
-            $exe = Join-Path $scratch 'uninstall-smoke.exe'
-            Copy-Item -LiteralPath $uninstaller -Destination $exe
-            try {
-                Invoke-VerifiedProcess $exe "/S /currentuser _?=$installDir" 'Per-user uninstall'
-                if (Test-Path -LiteralPath $installed) { throw 'The test executable remained after uninstall.' }
-            } finally { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
-        } elseif ($null -ne $result) {
-            throw 'Setup did not supply the expected uninstaller.'
+        $result = Invoke-PackageSmoke $installed -MinimumChecks 12 -ExpectedUpdaterKind 'setup'
+        if ($Upgrade) {
+            if (-not (Test-Path -LiteralPath $settingsMarker -PathType Leaf) -or
+                (Get-FileHash -LiteralPath $settingsMarker -Algorithm SHA256).Hash -ne $settingsHash) {
+                throw 'Upgrading Setup did not preserve the synthetic workspace settings.'
+            }
+            $result | Add-Member -NotePropertyName 'upgrade' -NotePropertyValue ([ordered]@{
+                from = $previousVersion
+                to = $version
+                baselineSha256 = $previousHash
+                priorLaunchPassed = $true
+                setupPreservedSettings = $true
+            })
+            Write-Host 'PASS per-user Windows upgrade: verified Alpha 3 Setup, current Setup, matching binaries and preserved synthetic settings.'
         }
-        # The uniquely named testing folder is always below RUNNER_TEMP.
-        # Avoid recursively removing any directory: this should be empty after uninstall.
-        if (Test-Path -LiteralPath $scratch -PathType Container) {
-            if (@(Get-ChildItem -LiteralPath $scratch -Force).Count -eq 0) {
+    } finally {
+        try {
+            if (Test-Path -LiteralPath $uninstaller -PathType Leaf) {
+                # Running a copied NSIS uninstaller with _?= returns its real exit status.
+                $exe = Join-Path $scratch 'uninstall-smoke.exe'
+                Copy-Item -LiteralPath $uninstaller -Destination $exe
+                try {
+                    Invoke-VerifiedProcess $exe "/S /currentuser _?=$installDir" 'Per-user uninstall'
+                    if (Test-Path -LiteralPath $installed) { throw 'The test executable remained after uninstall.' }
+                } finally { Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue }
+            } elseif ($null -ne $result) {
+                throw 'Setup did not supply the expected uninstaller.'
+            }
+        } finally {
+            # Only discard our exact synthetic marker and previously pinned installer; no recursive removal of unknown user data.
+            if ($markerCreated -and $settingsHash -and (Test-Path -LiteralPath $settingsMarker -PathType Leaf) -and
+                (Get-FileHash -LiteralPath $settingsMarker -Algorithm SHA256).Hash -eq $settingsHash) {
+                Remove-Item -LiteralPath $settingsMarker
+            }
+            if ($profileCreated -and (Test-Path -LiteralPath $profileDir -PathType Container) -and
+                @(Get-ChildItem -LiteralPath $profileDir -Force).Count -eq 0) {
+                Remove-Item -LiteralPath $profileDir
+            }
+            Remove-Item -LiteralPath $previousSetup -Force -ErrorAction SilentlyContinue
+            if ((Test-Path -LiteralPath $scratch -PathType Container) -and
+                @(Get-ChildItem -LiteralPath $scratch -Force).Count -eq 0) {
                 Remove-Item -LiteralPath $scratch
             }
         }
@@ -189,9 +263,10 @@ foreach ($notice in @('LICENSE-DragonCord.txt', 'UPSTREAM-DragonCord.md', 'THIRD
     }
 }
 
-$unpackedSmoke = Invoke-PackageSmoke $unpacked
-$portableSmoke = Invoke-PackageSmoke $portable
-$setupSmoke = if ($VerifySetup) { Invoke-SetupSmoke $setup $unpacked } else { $null }
+$unpackedSmoke = Invoke-PackageSmoke $unpacked -MinimumChecks 12 -ExpectedUpdaterKind 'setup'
+$portableSmoke = Invoke-PackageSmoke $portable -MinimumChecks 12 -ExpectedUpdaterKind 'portable'
+if ($VerifyUpgrade -and -not $VerifySetup) { throw 'Upgrade verification requires the isolated installer smoke.' }
+$setupSmoke = if ($VerifySetup) { Invoke-SetupSmoke $setup $unpacked -Upgrade:$VerifyUpgrade } else { $null }
 
 $releaseDir = New-Item -Path 'dist/release' -ItemType Directory
 $files = @(
@@ -233,7 +308,7 @@ $build = [ordered]@{
 }
 $build | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $releaseDir.FullName 'build.json') -Encoding utf8NoBOM
 if ($env:GITHUB_STEP_SUMMARY) {
-    @(
+    $summary = @(
         '### DragonCord Desktop Windows x64',
         ('- Source: `' + $env:GITHUB_SHA + '`'),
         ('- Version: `' + $version + '`'),
@@ -241,5 +316,7 @@ if ($env:GITHUB_STEP_SUMMARY) {
         $(if ($null -ne $setupSmoke) { '- Setup: per-user installation, installed executable self-test and uninstall passed.' } else { '- Setup: executable inspected; installation trial not requested.' })
         '- No Discord account or call used.',
         '- Artifact contains exact SHA-256 values and Authenticode status.'
-    ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8NoBOM
+    )
+    if ($VerifyUpgrade) { $summary += '- Verified Alpha 3 to current per-user upgrade and preserved synthetic workspace settings.' }
+    $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8NoBOM
 }
