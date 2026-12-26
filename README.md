@@ -6,9 +6,10 @@
 
 ### Your Discord. Your rules. Your style.
 
-**A mobile-first Discord client modification built around customization and plugins.**
+**One identity for Windows and Android. A customizable Discord experience powered by DragonUI Genesis.**
 
-[![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/DragonRepos/DragonCord)
+[![Windows](https://img.shields.io/badge/Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/DragonRepos/DragonCord/releases)
+[![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/DragonRepos/DragonCord/releases)
 [![License](https://img.shields.io/badge/License-OSL--3.0-5865F2?style=for-the-badge)](LICENSE)
 [![Development](https://img.shields.io/badge/Status-Experimental-F59E0B?style=for-the-badge)](https://github.com/DragonRepos/DragonCord/actions)
 
@@ -18,56 +19,52 @@
 
 ---
 
-## ✨ What is DragonCord?
+## One project, two platforms
 
-DragonCord is an experimental modification of the Discord mobile client, designed to give users more control over their experience. The project aims to bring flexible customization, community plugins and a distinct visual identity to mobile devices.
+DragonCord is an experimental, unofficial customization project. The Android and Windows clients share a brand, release repository and Genesis design direction, but have independent runtimes and update mechanisms.
 
-Android is our first priority. Desktop support is a future goal.
-
-## 🧩 Features & vision
-
-| Feature | Description |
+| Platform | Experience |
 | :--- | :--- |
-| 🔌 Plugins | Extend the client through the inherited plugin framework. |
-| 🎨 Customization | Personalize the appearance with themes and visual settings. |
-| 📱 Mobile first | Focus on the Android experience before expanding to desktop. |
-| 🐉 DragonCord identity | A dedicated name, application identifiers and visual branding. |
-| 🔄 Independent distribution | Build and distribute updates through the DragonCord repository. |
-| 🛠️ Open development | Follow development, report issues and contribute on GitHub. |
+| Windows x64 | Standalone DragonCord workspace with the real Discord web client in an isolated view. The existing Discord app is not patched or replaced. |
+| Android | DragonCord Installer creates a separate customized Discord installation. DragonUI Genesis, themes, fonts and the inherited mobile plugin framework are delivered through a signed bundle. |
 
-Plugin compatibility, theme behavior and update delivery are still being tested.
+Genesis includes DragonHome, DragonDock, DragonChat, DragonProfiles, DragonVoice, DragonBoot and DragonUI Studio. The available features differ by platform; mobile plugins do not run in the Windows preview. The original Discord interfaces handle authentication, messages and voice.
 
-## 🚀 Getting started
+## Get DragonCord
 
-DragonCord is currently in active development. A verified, ready-to-use APK is not available yet.
+Open the [Releases page](https://github.com/DragonRepos/DragonCord/releases) and choose the asset for your device. Windows and Android are distributed from this repository under the same DragonCord name. Releases are experimental pre-releases.
 
-- Visit [GitHub Actions](https://github.com/DragonRepos/DragonCord/actions) to follow experimental builds.
-- Check [Releases](https://github.com/DragonRepos/DragonCord/releases) for published versions when available.
-- Report problems through [Issues](https://github.com/DragonRepos/DragonCord/issues).
+### Windows (x64)
 
-Experimental installer builds are not the complete client and may not work correctly.
+- **Portable (recommended):** Download the `DragonCord-Desktop-Portable-…-x64.exe` file and launch it.
+- **Installer:** Download the `DragonCord-Desktop-Setup-…-x64.exe` file and follow the per-user setup prompts.
+- Compare the download's SHA-256 with the release's `SHA256SUMS.txt`. Windows alpha builds may be unsigned; a checksum is not an Authenticode signature. Do not disable Windows security protections.
+- Sign in directly on Discord's official web page inside the app, if you choose to. DragonCord does not ask for your Discord token, import your installed Discord session, or replace your existing Discord installation.
 
-## 🗺️ Roadmap
+This first Windows preview uses Discord's web functionality. Voice and video depend on the web client's support and permissions; screen sharing and Android plugin compatibility are not included.
 
-- [x] Establish the DragonCord repository
-- [x] Import and begin rebranding the source code
-- [x] Configure Android installer CI
-- [ ] Verify Android installer and loader builds
-- [x] Create original DragonCord artwork
-- [ ] Set up independent signing and update distribution
-- [ ] Test plugins and themes
-- [ ] Publish the first Android release
-- [ ] Explore desktop support
+### Android
 
-## 🤝 Contributing
+- **Already using DragonCord?** Close DragonCord completely and reopen it to check for the signed bundle update. Do not reinstall the APK or delete app data to update Genesis.
+- **First installation only:** Download `dragoncord-installer.apk` from a compatible release and follow the installer's prompts to create the separate DragonCord app. The loader APK is not the regular installer.
+- APKs from different builds may use different Android signing certificates. If Android rejects an installer update, preserve your existing installation and data; do not uninstall or clear data just to replace it.
 
-Bug reports, suggestions and pull requests are welcome. Please include clear reproduction steps when reporting a problem, and never share Discord tokens or other private credentials.
+The Android update channel remains [builds-next](https://github.com/DragonRepos/DragonCord/tree/builds-next). This channel is separate from the desktop build and from immutable release assets.
 
-## 📜 License & credits
+## Develop and contribute
 
-DragonCord is derived from [Endcord Mobile](https://github.com/Endcord/endcord-mobile), upstream commit `b7dfd7140bd12e620f8ef473c93bc740f3df05a9`. Thanks to the original developers and contributors whose work makes this project possible.
+- [Development guide](docs/DEVELOPMENT.md)
+- [Android Genesis overview](docs/dragonui-genesis.md)
+- [Android plugin documentation](docs/PLUGINS.md)
+- [GitHub Actions](https://github.com/DragonRepos/DragonCord/actions) and [Issues](https://github.com/DragonRepos/DragonCord/issues)
 
-See [LICENSE](LICENSE) and [UPSTREAM.md](UPSTREAM.md) for licensing and upstream attribution.
+Bug reports, suggestions and pull requests are welcome. Include the platform, exact build and steps to reproduce the problem; never share credentials, Discord tokens or other private data.
+
+## License & credits
+
+DragonCord's Android lineage derives from [Endcord Mobile](https://github.com/Endcord/endcord-mobile), upstream commit `b7dfd7140bd12e620f8ef473c93bc740f3df05a9`, and the Revenge ecosystem. The independent desktop workspace uses Electron. Thanks to the original developers and contributors who make this project possible.
+
+See [LICENSE](LICENSE), [UPSTREAM.md](UPSTREAM.md) and each component's license and notices for licensing and attribution.
 
 DragonCord is an unofficial project, not affiliated with or endorsed by Discord. Modified clients may violate Discord's terms of service. Use at your own discretion.
 

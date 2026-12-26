@@ -1,89 +1,56 @@
-# Developing DragonCord Mobile
+# Developing DragonCord
 
-DragonCord Mobile, for Android and iOS, is a fork of [Revenge](https://github.com/revenge-mod) and lives on the `next` branch of
-`dragoncord-mobile`, next to the classic-app DragonCord on `main`; the two are separate apps and separate code.
-[UPSTREAM.md](../UPSTREAM.md) lists the exact upstream commits.
+Windows and Android share the `DragonRepos/DragonCord` repository and the Genesis visual identity. Their code, testing and distribution are platform-specific. See [UPSTREAM.md](../UPSTREAM.md) for inherited sources and licenses. No changes to the Android package identities are needed for desktop support.
 
-## What is in this repository
+## Repository structure
 
-| Directory | What it is | Upstream |
-| --- | --- | --- |
-| `bundle/` | The JavaScript that runs inside Discord: DragonCord's plugins (`src/plugins`), the plugin system, settings UI, themes, fonts and translations (`src/core/i18n`). Built with Bun into `dragoncord.min.js`. | revenge-bundle (BSD-3) |
-| `android/loader/` | The Xposed module that loads the bundle into Discord. Works both embedded by the installer (no root) and as a regular LSPosed module (root). | revenge-xposed (GPL-3) |
-| `android/installer/` | DragonCord Installer: takes the installed or the latest Discord, embeds the loader with LSPatch, re-signs and installs it as a separate app. | revenge-manager (OSL-3) |
-| `ios/` | The tweak that loads the same bundle into Discord on iOS and iPadOS, with its tests. See [ios/README.md](../ios/README.md) | [RainTweak](https://codeberg.org/raincord/RainTweak) |
+| Directory | Purpose |
+| --- | --- |
+| `desktop/` | Independent Electron workspace that hosts Discord's official web UI in an isolated view. Desktop shell, Genesis customization, tests and Windows packaging. |
+| `bundle/` | JavaScript running inside Discord on Android: Genesis, plugins (`src/plugins`), settings, themes, fonts and translations (`src/core/i18n`). Built with Bun to JS and Hermes bytecode. |
+| `android/loader/` | Xposed module loading the Android bundle; based on revenge-xposed (GPL-3). |
+| `android/installer/` | Android installer patching a separate Discord installation with LSPatch; based on revenge-manager (OSL-3). |
+| `ios/` | Inherited experimental iOS tweak and tests. See [ios/README.md](../ios/README.md); this is not part of the Windows/Android launch. |
 
-Every push to `next` is built by the [Build workflow](../.github/workflows/build.yml) and published to the
-`builds-next` branch: `dragoncord.min.js` (bundle), `dragoncord.v*.hbc` (the bundle as Hermes bytecode), `dragoncord-xposed.apk`
-(loader), `dragoncord-installer.apk` (installer build) and `data.json` (what was built).
+## Windows (x64)
 
-## Building
-
-Requirements: [Bun](https://bun.sh) for the bundle, JDK 25 for the loader, JDK 17+ for the installer, Android SDK.
+Use Node.js 24 and the checked-in dependency lockfile:
 
 ```sh
-# Bundle → bundle/dist/dragoncord.min.js
-cd bundle && bun install && bun run build --build-minify
-
-# Loader → android/loader/app/build/outputs/apk/debug/app-debug.apk
-# -Pdragoncord.bundleUrl points the debug build at a bundle you serve yourself (bun run serve in bundle/ serves
-# it on port 4040; from the Android emulator the host is 10.0.2.2)
-cd android/loader && ./gradlew :app:assembleDebug -Pdragoncord.bundleUrl=http://10.0.2.2:4040/dragoncord.min.js
-
-# Installer → android/installer/app/build/outputs/apk/debug/dragoncord-installer-*.apk
-cd android/installer && ./gradlew :app:assembleDebug
+cd desktop
+npm ci
+npm test
+npm start
+# Build Windows distributables (Windows preferred; publish disabled)
+npm run pack:win
 ```
 
-Package names: the installer is `com.dragoncord.installer.next`, the patched Discord is `com.dragoncord.next` (the
-classic-app DragonCord uses `com.dragoncord`, so both can be installed at once), the loader module is `com.dragoncord.xposed`.
+Keep the desktop shell isolated from Discord's remote content. Do not add code that reads tokens or credentials, weakens Electron security, patches the installed Discord app or automatically performs Discord account actions. Desktop behavior is based on the web client; Android-specific plugins and adapters must stay in the mobile tree.
 
-## Plugins
+## Android
 
-DragonCord's plugins live one per folder, like DragonCord PC's: `bundle/src/plugins/<pluginName>/index.ts(x)`, with what
-several plugins share in `bundle/src/plugins/shared/`. Each is defined with `definePlugin` from
-`bundle/src/plugins/api.ts`: a settings schema (the settings page is generated from it), `start` with a `cleanup`
-helper for every patch, and an optional extra settings component. Plugins find Discord's modules by their source path
-(`moduleAt("modules/...")`), which survives the renames that break name lookups, and must tolerate a module being
-missing: a plugin that throws while starting is turned off with a notice, never crashing Discord. Most plugins use the
-shared hooks in `bundle/src/plugins/hooks.tsx` (`onSend`, `onIncomingMessage`, `onMessageRow`, `addMessageAction`,
-`command`), each patched into Discord once. The build generates `bundle/src/plugins/manifest.ts` from the plugin
-folders, so DragonCord starts knowing every plugin's name and description but loads a plugin's code only when it is
-turned on. The full list and how to write one are in [PLUGINS.md](PLUGINS.md).
+Requirements: [Bun](https://bun.sh) (CI pins 1.4.4), JDK 25 for the loader, JDK 17+ for the installer, and Android SDK.
 
-## Translations
+```sh
+# From the repository root, build the bundle:
+(cd bundle && bun install --frozen-lockfile && bun run build --release-branch next --build-minify && node scripts/hermes.mjs)
 
-User-visible text is English in the code, passed through `t()` (or marked with `tx()`). `bun run i18n` (or
-`node scripts/i18n-sync.mjs --pc <path to DragonCord PC>`) builds `src/core/i18n/locales/*.json` from DragonCord PC's
-translations, with mobile-specific wording in `src/core/i18n/overrides.json`. CI fails if a string is untranslated.
+# Local debug builds, from the repository root:
+(cd android/loader && ./gradlew :app:assembleDebug -Pdragoncord.bundleUrl=http://10.0.2.2:4040/dragoncord.min.js)
+(cd android/installer && ./gradlew :app:assembleDebug)
+```
 
-## Testing
+Use `bun run serve` in `bundle/` for the local debug loader URL. The existing package IDs remain `com.dragoncord.installer.next` (installer), `com.dragoncord.next` (patched app), and `com.dragoncord.xposed` (loader). The visible default app name is `DragonCord`.
 
-The [Emulator test workflow](../.github/workflows/emulator.yml) runs on every push to a `ci/**` branch: it installs
-DragonCord Installer on an Android emulator, installs DragonCord both by downloading Discord and from a pre-installed
-Discord (tapping through the installer like a user), launches DragonCord and runs the bundle's self-test (built with
-`--test`) inside Discord. Screenshots, logs and the self-test report are pushed to the `test-results/<branch>` branch.
-The same push runs the Build workflow too, which builds everything a release does without publishing it.
+For Android plugins see [PLUGINS.md](PLUGINS.md). Plugins use `definePlugin` from `bundle/src/plugins/api.ts`, explicit cleanup, guarded host module lookups and lazy loading. User-visible strings go through `t()` or `tx()`; `bun run i18n` updates the mobile translation data. Check types, lint, translations, tests and JS/Hermes compilation before enabling the live bundle update.
 
-## Releasing
+For the Android Genesis feature boundaries and smoke checks, see [dragonui-genesis.md](dragonui-genesis.md).
 
-- Every push to `next` rebuilds the bundle, the loader and the installer and publishes them to `builds-next`; running
-  the Build workflow by hand on `next` does the same without a new commit. The loader is release-signed with the
-  `LOADER_KEYSTORE` (base64), `LOADER_KEYSTORE_PASSWORD`, `LOADER_KEY_ALIAS` and `LOADER_KEY_PASSWORD` secrets;
-  without them the debug-signed module is published.
-- Installer releases: run **Release Installer** by hand with a version number, or push a `next-installer-v<version>`
-  tag (`git tag next-installer-v1.0.1 && git push origin next-installer-v1.0.1`). It needs `INSTALLER_KEYSTORE`
-  (base64), `INSTALLER_KEYSTORE_PASSWORD`, `INSTALLER_KEY_ALIAS` and `INSTALLER_KEY_PASSWORD`; with them, every push
-  to `next` signs its installer the same way, so one can update the other. The DragonCord Classic installer is signed
-  with the same key, both in `builds-next` and in `main`'s own releases. The README's download links name the
-  version, so update them with each release.
-- Without the secrets, every build is signed with a new throwaway key, and Android won't install one over another.
-  Make each keystore once, keep it and its passwords somewhere safe (a lost key means everyone reinstalls), and add
-  it under the repository's *Settings → Secrets and variables → Actions*:
+## Testing and publishing
 
-  ```sh
-  keytool -genkeypair -keystore installer.jks -alias installer -keyalg RSA -keysize 4096 -validity 36500
-  base64 -w0 installer.jks    # the INSTALLER_KEYSTORE secret
-  ```
+- Windows: run the desktop unit tests and Windows package smoke test, confirm that Discord's actual login surface loads, and record remaining signed-in test limitations. Publish the exact Windows assets and checksums from the tested build. Keep the desktop workflow independent of the Android signing secrets.
+- Android: the [integrated Android workflow](../.github/workflows/android-integrated.yml) builds the bundle, module and installer and signs the distribution using the existing release key. It publishes the bundle, Hermes files, APKs and signed manifest to `builds-next`. **This workflow is triggered by applicable `android/**` or `bundle/**` pushes on any branch**; do not push an unverified mobile candidate on a test branch unless publication is prevented.
+- Signed Android bundle updates are separate from Android package signatures. Changing the installer signing certificate can prevent in-place updates. Do not delete user data, rotate keys or change package IDs merely to align releases.
+- Preserve released assets and tags. A unified pre-release can include both platforms, but only copy Android assets that have been authenticated and verified against their signed manifest, and identify the Android source commit separately from the Windows source if they differ. Do not repurpose the Android installer-specific update tag format for an umbrella release.
 
-  keytool asks for one password, which is both `INSTALLER_KEYSTORE_PASSWORD` and `INSTALLER_KEY_PASSWORD`; the alias
-  (`installer`) is `INSTALLER_KEY_ALIAS`. The same with `loader.jks` for the `LOADER_*` secrets.
+The source, checksums and workflow evidence should identify the exact platform build. A successful CI run is not proof of every authenticated Discord function or physical-device performance.

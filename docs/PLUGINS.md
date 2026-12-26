@@ -1,4 +1,6 @@
-# Plugins
+# Android plugins
+
+> This catalog describes the inherited Android plugin framework and historical PC plugin comparisons. The new Windows Genesis workspace is separate and does not run these Android plugins.
 
 DragonCord for Android comes with **362 built-in plugins**: 319 from DragonCord PC and 43 made for phones (mostly lookup
 and fun commands). They all start off; turn them on in **Settings → DragonCord → Plugins**. DragonCord PC's popular plugins

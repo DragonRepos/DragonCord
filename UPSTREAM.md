@@ -1,10 +1,12 @@
-# Upstream.
+# Upstream and platform components
 
-DragonCord derives from [Endcord Mobile](https://github.com/Endcord/endcord-mobile). DragonCord for Android (new) is built from the Revenge project, and DragonCord for iOS loads the same bundle with a tweak
+DragonCord for Android derives from [Endcord Mobile](https://github.com/Endcord/endcord-mobile). DragonCord for Android (new) is built from the Revenge project, and DragonCord for iOS loads the same bundle with a tweak
 built from RainTweak. Each part lives in its own directory and was imported from the upstream repository at the commit
 listed below. To bring in upstream fixes, fetch the upstream repository and merge or cherry-pick into the matching
 directory (the directories keep upstream's layout, so `git diff` against these commits shows exactly what DragonCord
 and its predecessors changed).
+
+The Windows client in `desktop/` is an independent DragonCord workspace using Electron and the Discord web client. It is not a port of the Android loader or a fork of Vesktop. See the desktop package notices for its dependencies.
 
 | Directory | Upstream | Imported commit | License |
 | --- | --- | --- | --- |

@@ -1,0 +1,98 @@
+{
+  "name": "dragoncord-desktop",
+  "version": "2.2.0-alpha.1",
+  "private": true,
+  "description": "DragonCord Genesis for Windows, an unofficial workspace for the Discord web client",
+  "author": "DragonCord contributors",
+  "license": "OSL-3.0",
+  "main": "src/main.cjs",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DragonRepos/DragonCord.git",
+    "directory": "desktop"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "pack:win": "electron-builder --win --x64 --publish never",
+    "smoke": "electron . --self-test"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.dragoncord.genesis.desktop",
+    "productName": "DragonCord",
+    "executableName": "DragonCord",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE-DragonCord.txt"
+      },
+      {
+        "from": "../UPSTREAM.md",
+        "to": "UPSTREAM-DragonCord.md"
+      },
+      {
+        "from": "THIRD-PARTY-NOTICES.md",
+        "to": "THIRD-PARTY-NOTICES.md"
+      }
+    ],
+    "win": {
+      "icon": "build/dragoncord.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "publisherName": "DragonCord contributors",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "artifactName": "DragonCord-Desktop-Setup-${version}-x64.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "runAfterFinish": false,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "DragonCord Genesis",
+      "license": "../LICENSE"
+    },
+    "portable": {
+      "artifactName": "DragonCord-Desktop-Portable-${version}-x64.exe",
+      "requestExecutionLevel": "user",
+      "unpackDirName": false
+    },
+    "npmRebuild": false,
+    "asar": true,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true,
+      "enableEmbeddedAsarIntegrityValidation": true
+    }
+  }
+}

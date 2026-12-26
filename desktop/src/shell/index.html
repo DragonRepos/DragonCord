@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DragonCord Genesis</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-7 9 7v9h-6v-6H9v6H3z"/><path d="M12 4v3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M3 5h18v12H9l-5 4v-4H3z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></symbol>
+    <symbol id="i-voice" viewBox="0 0 24 24"><path d="M3 11v2m4-6v10m5-14v18m5-14v10m4-6v2"/></symbol>
+    <symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20v-1a7 7 0 0 1 14 0v1M3 4v4m0-4h4m14 0v4m0-4h-4"/></symbol>
+    <symbol id="i-studio" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="9" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="19" r="2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m5 5-5-5 5-5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5m5-1a8 8 0 1 0 .1 3"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.2-5.4-2.9-5.4 2.9 1-6.2-4.4-4.3 6.1-.9z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 2.8 8.3 8 10 5.2-1.7 8-5 8-10V6z"/><path d="m8.6 12 2.4 2.3 4.5-4.6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9 9m7-1v8H4V6h8"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-dot" viewBox="0 0 24 24"><path d="M12 3v5m0 8v5M3 12h5m8 0h5"/><circle cx="12" cy="12" r="2"/></symbol>
+  </defs></svg>
+
+  <aside class="dock" aria-label="DragonDock">
+    <button class="dock-brand" data-nav="home" title="DragonCord Inicio" type="button">
+      <img src="/dragoncord.png" alt="">
+      <span class="dock-copy"><strong>DragonCord</strong><small>GENESIS · PC</small></span>
+    </button>
+    <div class="rail-line" aria-hidden="true"></div>
+    <p class="dock-caption">WORKSPACE</p>
+    <nav id="dock-links" aria-label="Secciones">
+      <button class="dock-link" data-nav="home" aria-current="page" aria-label="Inicio" aria-keyshortcuts="Alt+1" type="button"><svg aria-hidden="true"><use href="#i-home"/></svg><span><b>Inicio</b><small>DragonHome</small></span><i></i></button>
+      <button class="dock-link" data-nav="chat" aria-label="Chat" aria-keyshortcuts="Alt+2" type="button"><svg aria-hidden="true"><use href="#i-chat"/></svg><span><b>Chat</b><small>DragonChat</small></span><i></i></button>
+      <button class="dock-link" data-nav="voice" aria-label="Voz" aria-keyshortcuts="Alt+3" type="button"><svg aria-hidden="true"><use href="#i-voice"/></svg><span><b>Voz</b><small>DragonVoice</small></span><i></i></button>
+      <button class="dock-link" data-nav="profiles" aria-label="Perfiles" aria-keyshortcuts="Alt+4" type="button"><svg aria-hidden="true"><use href="#i-profile"/></svg><span><b>Perfiles</b><small>DragonProfiles</small></span><i></i></button>
+      <button class="dock-link" data-nav="studio" aria-label="Studio" aria-keyshortcuts="Alt+5" type="button"><svg aria-hidden="true"><use href="#i-studio"/></svg><span><b>Studio</b><small>DragonUI</small></span><i></i></button>
+    </nav>
+    <div class="dock-foot">
+      <svg aria-hidden="true"><use href="#i-shield"/></svg>
+      <span><b>Sesión separada</b><small>Discord Web oficial</small></span>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <div class="route-info">
+      <div class="eyebrow"><span class="signal" aria-hidden="true"></span><span id="kicker">DRAGONHOME / INICIO</span></div>
+      <strong id="active-title">Centro de mando</strong>
+    </div>
+    <div id="host-toolbar" class="host-toolbar" hidden>
+      <button class="icon-button" id="back-btn" title="Atrás" aria-label="Atrás" type="button"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+      <button class="icon-button" id="forward-btn" title="Adelante" aria-label="Adelante" type="button"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <button class="icon-button" id="reload-btn" title="Recargar Discord Web" aria-label="Recargar Discord Web" type="button"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      <button class="outline-button" id="friends-btn" type="button" hidden>Amigos</button>
+      <button class="icon-button" id="favorite-btn" title="Guardar canal actual" aria-label="Guardar canal actual" type="button" disabled><svg aria-hidden="true"><use href="#i-star"/></svg></button>
+      <button class="icon-button" id="browser-btn" title="Abrir Discord en navegador" aria-label="Abrir Discord en navegador" type="button"><svg aria-hidden="true"><use href="#i-external"/></svg></button>
+    </div>
+    <div class="origin-status">
+      <svg aria-hidden="true"><use href="#i-shield"/></svg>
+      <span><small id="status-label">ESPACIO LOCAL</small><strong id="origin-label">DragonCord</strong></span>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section id="home-panel" class="panel home-panel" aria-labelledby="home-heading">
+      <div class="hero">
+        <div class="hero-grid" aria-hidden="true"></div>
+        <div class="hero-content">
+          <div class="hero-badge"><span aria-hidden="true"></span> GENESIS DESKTOP</div>
+          <h1 id="home-heading">Tu centro de mando.</h1>
+          <p>Entra en Discord con una interfaz DragonCord. Tus chats, servidores y llamadas siguen en la web oficial.</p>
+          <div class="hero-buttons">
+            <button type="button" class="primary-button" data-nav="chat">Abrir Discord <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button type="button" class="outline-button" data-nav="studio"><svg aria-hidden="true"><use href="#i-studio"/></svg> Personalizar</button>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+          <span class="orbit-label">DC // 01</span><span class="orbit-coordinate">GENESIS<br>DESKTOP</span>
+          <div class="dragon-badge"><img src="/dragoncord.png" alt=""></div>
+          <i class="particle one"></i><i class="particle two"></i><i class="particle three"></i>
+        </div>
+      </div>
+      <div class="entry-grid">
+        <button class="entry-card" data-nav="chat" type="button">
+          <span class="entry-icon"><svg aria-hidden="true"><use href="#i-chat"/></svg></span>
+          <span><strong>DragonChat</strong><small>Tus mensajes y servidores</small></span>
+          <svg class="entry-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+        <button class="entry-card" data-nav="voice" type="button">
+          <span class="entry-icon"><svg aria-hidden="true"><use href="#i-voice"/></svg></span>
+          <span><strong>DragonVoice</strong><small>Llamadas con controles oficiales</small></span>
+          <svg class="entry-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+        <button class="entry-card" data-nav="profiles" type="button">
+          <span class="entry-icon"><svg aria-hidden="true"><use href="#i-profile"/></svg></span>
+          <span><strong>DragonProfiles</strong><small>Amigos, miembros y perfiles reales</small></span>
+          <svg class="entry-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+      </div>
+
+      <div class="home-columns">
+        <section class="local-card" aria-labelledby="favorites-heading">
+          <header class="card-header"><div><p class="eyebrow"><svg aria-hidden="true"><use href="#i-star"/></svg> FAVORITOS</p><h2 id="favorites-heading">Tu acceso rápido</h2></div></header>
+          <form id="favorite-form" hidden>
+            <label for="favorite-name">Nombre del canal</label>
+            <div class="field-row"><input id="favorite-name" name="name" maxlength="56" required placeholder="Mi canal favorito"><button type="submit" class="primary-button">Guardar</button><button type="button" class="icon-button" id="favorite-cancel" aria-label="Cancelar"><svg aria-hidden="true"><use href="#i-cross"/></svg></button></div>
+          </form>
+          <ul id="favorites-list" class="route-list" aria-label="Canales favoritos"></ul>
+          <p id="favorites-empty" class="empty-note">Abre un canal y pulsa la estrella. Los accesos se guardan en este PC, no en Discord.</p>
+        </section>
+        <section class="local-card" aria-labelledby="recents-heading">
+          <header class="card-header"><div><p class="eyebrow"><svg aria-hidden="true"><use href="#i-clock"/></svg> EN ESTA SESIÓN</p><h2 id="recents-heading">Recientes</h2></div><label class="inline-toggle"><input id="recent-setting" type="checkbox"><span>Activar</span></label></header>
+          <ul id="recents-list" class="route-list" aria-label="Canales recientes"></ul>
+          <p id="recents-empty" class="empty-note">Opcional. No guarda mensajes ni historial en disco.</p>
+        </section>
+      </div>
+    </section>
+
+    <section id="studio-panel" class="panel studio-panel" aria-labelledby="studio-heading" hidden>
+      <div class="studio-heading">
+        <div>
+          <p class="eyebrow"><span class="signal"></span> PERSONALIZACIÓN / PC</p>
+          <h1 id="studio-heading">DragonUI Studio</h1>
+          <p>Cambia la paleta, los bordes y los efectos. Prueba el resultado antes de guardarlo.</p>
+        </div>
+        <span class="subtle-badge">VISTA PREVIA LOCAL</span>
+      </div>
+      <div class="studio-grid">
+        <form id="appearance-form" class="local-card" autocomplete="off">
+          <div class="card-header"><div><p class="eyebrow">01 / IDENTIDAD</p><h2>Paleta y paneles</h2></div></div>
+          <div class="preset-row" role="group" aria-label="Paletas">
+            <button type="button" id="preset-genesis" data-preset="genesis">Genesis</button>
+            <button type="button" id="preset-glacier" data-preset="glacier">Glacier</button>
+            <button type="button" id="preset-eclipse" data-preset="eclipse">Eclipse</button>
+            <button type="button" id="preset-ember" data-preset="ember">Ember</button>
+          </div>
+          <div class="color-grid">
+            <label> Acento <input type="color" name="accent" aria-label="Acento"></label>
+            <label> Fondo <input type="color" name="background" aria-label="Fondo"></label>
+            <label> Panel <input type="color" name="surface" aria-label="Panel"></label>
+            <label> Borde <input type="color" name="border" aria-label="Borde"></label>
+          </div>
+          <label class="range-field" for="radius">Radio de los recuadros <output for="radius" id="radius-value">16 px</output></label>
+          <input type="range" min="6" max="28" value="16" name="radius" id="radius">
+          <div class="select-grid">
+            <label for="density">Densidad<select name="density" id="density"><option value="airy">Amplia</option><option value="compact">Compacta</option></select></label>
+            <label for="typeface">Tipografía<select name="typeface" id="typeface"><option value="system">Sistema</option><option value="compact">Condensada</option><option value="mono">Monoespaciada</option></select></label>
+          </div>
+          <div class="switch-grid">
+            <label><input type="checkbox" name="motion"> Animaciones</label>
+            <label><input type="checkbox" name="wallpaper"> Fondo ambiental</label>
+            <label><input type="checkbox" name="hostTheme"> Aplicar paleta en Discord Web</label>
+          </div>
+          <div class="field-row studio-actions">
+            <button type="submit" class="primary-button" id="save-appearance">Guardar apariencia</button>
+            <button type="button" class="outline-button" id="reset-appearance">Valores originales</button>
+          </div>
+          <p class="feedback" id="studio-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="studio-side">
+          <section class="local-card preview" id="preview" aria-labelledby="preview-heading">
+            <div class="card-header"><div><p class="eyebrow">02 / VISTA PREVIA</p><h2 id="preview-heading">Tu Genesis</h2></div><img src="/dragoncord.png" alt=""></div>
+            <div class="preview-content">
+              <div class="preview-strip" aria-hidden="true"></div>
+              <p class="preview-kicker">DRAGONCHAT</p>
+              <h3>Un espacio a tu medida.</h3>
+              <p>Ejemplo visual, no son mensajes de tu cuenta.</p>
+              <div class="preview-compose">Escribe un mensaje… <span aria-hidden="true">→</span></div>
+            </div>
+          </section>
+          <section class="local-card fallback-card" aria-labelledby="fallback-heading">
+            <p class="eyebrow">03 / CONTROL</p>
+            <h2 id="fallback-heading">Interfaz original</h2>
+            <p>Si un estilo no encaja, desactiva los colores de la web sin cerrar sesión. También puedes iniciar con <code>--safe-mode</code>.</p>
+            <label class="inline-toggle"><input type="checkbox" id="safe-setting"><span>Modo seguro para Discord</span></label>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section id="host-panel" class="host-panel" aria-label="Discord Web oficial" hidden>
+      <div class="host-error" id="host-error" hidden role="status">
+        <svg aria-hidden="true"><use href="#i-shield"/></svg>
+        <h1>No se pudo abrir Discord</h1>
+        <p id="host-error-note">Comprueba tu conexión y vuelve a intentar.</p>
+        <div class="field-row"><button type="button" class="primary-button" id="retry-btn">Reintentar</button><button type="button" class="outline-button" id="fallback-browser-btn">Abrir en navegador</button></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div><span class="mini-dot" aria-hidden="true"></span><span id="bottom-note">Datos y preferencias en este equipo</span></div>
+    <div class="footer-right"><span id="permissions-note" hidden></span><button type="button" class="text-button" id="clear-permissions" hidden>Restablecer permisos</button><span id="version-text"></span></div>
+  </footer>
+
+  <div id="boot" class="boot" aria-hidden="true" inert>
+    <img src="/dragoncord.png" alt=""><b>DragonCord</b><span>GENESIS · PC</span>
+  </div>
+  <noscript>Se requiere JavaScript local para iniciar DragonCord.</noscript>
+</body>
+</html>

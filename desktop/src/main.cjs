@@ -1,0 +1,530 @@
+"use strict";
+
+const { app, BrowserWindow, WebContentsView, dialog, ipcMain, protocol, session, shell } = require("electron");
+const fs = require("node:fs");
+const fsp = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const {
+  DISCORD_ORIGIN, DISCORD_HOME, SHELL_URL, ACCOUNT_HREF, PRESETS, DEFAULT_APPEARANCE,
+  discordURL, bookmarkRoute, hostDocument, routeLabel, appearance, preferences, label,
+  recentVisit, navigateSection, palette, discordCSS,
+} = require("./model.cjs");
+
+const selfTest = process.argv.includes("--self-test");
+const verifyHost = process.argv.includes("--verify-host") && !selfTest;
+const inTest = selfTest || verifyHost;
+const SAFE = Object.freeze({
+  nodeIntegration: false,
+  nodeIntegrationInWorker: false,
+  nodeIntegrationInSubFrames: false,
+  contextIsolation: true,
+  sandbox: true,
+  webSecurity: true,
+  allowRunningInsecureContent: false,
+  webviewTag: false,
+  devTools: false,
+});
+const SHELL_PARTITION = "dragoncord-local-shell";
+const HOST_PARTITION = "persist:dragoncord-official-discord";
+const TEST_URL = "dragoncord-test://fixture/index.html";
+const SHELL_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'; connect-src 'none'; object-src 'none'";
+const MIME = new Map([
+  ["/index.html", "text/html; charset=utf-8"], ["/app.js", "text/javascript; charset=utf-8"],
+  ["/app.css", "text/css; charset=utf-8"], ["/dragoncord.png", "image/png"],
+]);
+const HOST_TABS = new Set(["chat", "voice", "profiles"]);
+const MAX_SETTING_BYTES = 64 * 1024;
+const SUPPORT = Object.freeze({ app: "DragonCord", vendor: "DragonCord contributors", official: DISCORD_ORIGIN });
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: "dragoncord", privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: false } },
+  ...(selfTest ? [{ scheme: "dragoncord-test", privileges: { standard: true, secure: true } }] : []),
+]);
+app.setName("DragonCord");
+if (process.platform === "win32") app.setAppUserModelId("app.dragoncord.genesis.desktop");
+let temporaryProfile = "";
+if (inTest) {
+  temporaryProfile = fs.mkdtempSync(path.join(os.tmpdir(), "dragoncord-desktop-smoke-"));
+  app.setPath("userData", temporaryProfile);
+  app.setPath("sessionData", temporaryProfile);
+} else {
+  app.setPath("userData", path.join(app.getPath("appData"), "DragonCord-Genesis"));
+}
+const singleInstance = inTest || app.requestSingleInstanceLock();
+if (!singleInstance) app.quit();
+
+let window;
+let view;
+let shellSession;
+let hostSession;
+let page = "home";
+let prefs = preferences();
+let recents = [];
+let permissionPromptPending = false;
+let allowedMedia = new Set();
+let hostStatus = "idle";
+let hostResponseCode = 0;
+let lastHostRoute = null;
+let hostNotice = "";
+let themeDisabled = process.argv.includes("--safe-mode");
+let insertedCssKey = null;
+let themeQueue = Promise.resolve();
+let saveQueue = Promise.resolve();
+let navigationGeneration = 0;
+let cssApplied = false;
+let persistError = false;
+let selfTestDeadline;
+
+function settingsPath() { return path.join(app.getPath("userData"), "workspace.json"); }
+
+async function readSettings() {
+  try {
+    const file = settingsPath();
+    if ((await fsp.stat(file)).size > MAX_SETTING_BYTES) return preferences();
+    return preferences(JSON.parse(await fsp.readFile(file, "utf8")));
+  } catch { return preferences(); }
+}
+
+function saveSettings() {
+  const snapshot = JSON.stringify(preferences(prefs), null, 2) + "\n";
+  saveQueue = saveQueue.catch(() => {}).then(async () => {
+    const filename = settingsPath();
+    const temporary = filename + ".pending";
+    await fsp.mkdir(path.dirname(filename), { recursive: true, mode: 0o700 });
+    try {
+      await fsp.writeFile(temporary, snapshot, { encoding: "utf8", mode: 0o600 });
+      await fsp.rename(temporary, filename);
+      persistError = false;
+      return true;
+    } catch {
+      await fsp.rm(temporary, { force: true }).catch(() => {});
+      persistError = true;
+      return false;
+    }
+  });
+  return saveQueue;
+}
+
+function contents() { return view?.webContents; }
+
+function publishState() {
+  const wc = window?.webContents;
+  if (wc && !wc.isDestroyed() && wc.getURL() === SHELL_URL) wc.send("dragoncord:state", state());
+}
+
+function state() {
+  const wc = contents();
+  const live = wc && !wc.isDestroyed();
+  const history = live ? wc.navigationHistory : null;
+  return {
+    active: page, hostStatus, hostResponseCode, hostNotice, nativeOrigin: DISCORD_ORIGIN,
+    route: lastHostRoute, routeKind: lastHostRoute ? routeLabel(lastHostRoute) : "",
+    favorites: prefs.favorites, recents: prefs.recentEnabled ? recents.map(route => ({ route, name: routeLabel(route) })) : [],
+    recentEnabled: prefs.recentEnabled, appearance: prefs.appearance, palette: palette(prefs.appearance),
+    presets: PRESETS, safeMode: themeDisabled, cssApplied,
+    allowedMedia: { audio: allowedMedia.has("audio"), video: allowedMedia.has("video") },
+    history: { back: history?.canGoBack() ?? false, forward: history?.canGoForward() ?? false },
+    version: app.getVersion(), persistError,
+  };
+}
+
+function sameLiveSender(event) {
+  const win = window;
+  if (!win || win.isDestroyed() || event.sender !== win.webContents) return false;
+  const frame = event.senderFrame;
+  return !!frame && frame === win.webContents.mainFrame && frame.url === SHELL_URL;
+}
+
+function fromLocal(action) {
+  return async (event, arg) => {
+    if (!sameLiveSender(event)) throw new Error("DragonCord: sender not authorized");
+    const result = await action(arg);
+    publishState();
+    return result;
+  };
+}
+
+function handle(channel, action) {
+  ipcMain.handle("dragoncord:" + channel, fromLocal(action));
+}
+
+function restrictTopLevel(wc, allow) {
+  const inspect = (event, candidate, _inPlace, legacyMain) => {
+    const main = typeof event.isMainFrame === "boolean" ? event.isMainFrame : legacyMain;
+    if (main === false) return;
+    const url = event.url ?? candidate;
+    if (!allow(url)) {
+      event.preventDefault();
+      if (wc === contents()) {
+        hostNotice = "La sesión integrada solo abre páginas de discord.com.";
+        publishState();
+      }
+    }
+  };
+  wc.on("will-frame-navigate", inspect);
+  wc.on("will-navigate", inspect);
+  wc.on("will-redirect", inspect);
+  wc.setWindowOpenHandler(() => {
+    if (wc === contents()) {
+      hostNotice = "Ventana externa bloqueada. Puedes abrir Discord en tu navegador.";
+      publishState();
+    }
+    return { action: "deny" };
+  });
+  wc.on("will-attach-webview", event => event.preventDefault());
+}
+
+function permissionRequestOrigin(wc, url, main) {
+  // A device request must come from the current real top-level workspace, not login, iframes or another renderer.
+  return !inTest && wc === contents() && wc && !wc.isDestroyed() && main === true &&
+    !!discordURL(url) && hostDocument(wc.getURL()) === "workspace";
+}
+
+function permissions(sess) {
+  sess.setPermissionCheckHandler((wc, kind, requestingOrigin, details) => {
+    if (kind !== "media" || !permissionRequestOrigin(wc, requestingOrigin, details?.isMainFrame)) return false;
+    if (details.mediaType === "audio" || details.mediaType === "video") return allowedMedia.has(details.mediaType);
+    return false;
+  });
+  sess.setPermissionRequestHandler((wc, kind, callback, details) => {
+    if (kind !== "media" || !permissionRequestOrigin(wc, details?.requestingUrl, details?.isMainFrame)) {
+      callback(false);
+      return;
+    }
+    const requested = Array.isArray(details.mediaTypes) ? [...new Set(details.mediaTypes)] : [];
+    if (!requested.length || requested.some(type => type !== "audio" && type !== "video")) {
+      callback(false);
+      return;
+    }
+    if (requested.every(type => allowedMedia.has(type))) {
+      callback(true);
+      return;
+    }
+    if (permissionPromptPending || !window || window.isDestroyed()) {
+      callback(false);
+      return;
+    }
+    permissionPromptPending = true;
+    const generation = navigationGeneration;
+    const devices = requested.map(type => type === "audio" ? "micrófono" : "cámara").join(" y ");
+    void dialog.showMessageBox(window, {
+      type: "question", buttons: ["No permitir", "Permitir en esta sesión"], defaultId: 0, cancelId: 0,
+      noLink: true, title: "Permiso de Discord", message: "¿Permitir el uso de " + devices + "?",
+      detail: "Solicitud de https://discord.com. El permiso caduca cuando cierras DragonCord.",
+    }).then(({ response }) => {
+      const allow = response === 1 && generation === navigationGeneration &&
+        permissionRequestOrigin(wc, details.requestingUrl, details.isMainFrame);
+      if (allow) for (const type of requested) allowedMedia.add(type);
+      callback(allow);
+    }, () => callback(false)).finally(() => {
+      permissionPromptPending = false;
+      publishState();
+    });
+  });
+  // Desktop screen capture has no implicit source selection. A trusted picker is not part of this version.
+  sess.setDisplayMediaRequestHandler((_request, callback) => callback({}));
+  sess.on("will-download", (event, _item, wc) => {
+    // Limit this first version to the application's official web view; Chromium retains its default native save dialog.
+    if (inTest || wc !== contents() || hostDocument(wc.getURL()) !== "workspace") event.preventDefault();
+  });
+}
+
+function reflow() {
+  if (!window || window.isDestroyed() || !view || view.webContents.isDestroyed()) return;
+  const bounds = window.getContentBounds();
+  const rail = bounds.width < 1020 ? 76 : 226;
+  view.setBounds({
+    x: rail + 15, y: 82, width: Math.max(100, bounds.width - rail - 30),
+    height: Math.max(100, bounds.height - 126),
+  });
+  view.setVisible(HOST_TABS.has(page) && hostStatus !== "error");
+}
+
+function updateDocument(url, remember) {
+  const document = selfTest && url === TEST_URL ? "workspace" : hostDocument(url);
+  hostStatus = document === "blocked" ? "error" : document;
+  lastHostRoute = bookmarkRoute(url);
+  if (remember && prefs.recentEnabled && lastHostRoute) recents = recentVisit(recents, lastHostRoute);
+  if (document === "login") {
+    // A login/logout or account-switch flow must not carry device grants into the next session.
+    allowedMedia.clear();
+    recents = [];
+  }
+  reflow();
+  applyTheme();
+  publishState();
+}
+
+function applyTheme() {
+  themeQueue = themeQueue.catch(() => {}).then(async () => {
+    const wc = contents();
+    if (!wc || wc.isDestroyed()) return;
+    const token = navigationGeneration;
+    const url = wc.getURL();
+    const key = insertedCssKey;
+    cssApplied = false;
+    insertedCssKey = null;
+    if (key) await wc.removeInsertedCSS(key).catch(() => {});
+    if (wc.isDestroyed() || token !== navigationGeneration || url !== wc.getURL()) return;
+    if (!themeDisabled && prefs.appearance.hostTheme && (hostDocument(url) === "workspace" || (selfTest && url === TEST_URL))) {
+      try {
+        const handle = await wc.insertCSS(discordCSS(prefs.appearance), { cssOrigin: "user" });
+        if (wc.isDestroyed()) return;
+        if (token !== navigationGeneration || url !== wc.getURL()) await wc.removeInsertedCSS(handle).catch(() => {});
+        else {
+          cssApplied = true;
+          insertedCssKey = handle;
+        }
+      } catch {
+        // Keep the original site usable if its document or renderer changes during styling.
+        cssApplied = false;
+      }
+    }
+    publishState();
+  });
+  return themeQueue;
+}
+
+function loadHost(route = DISCORD_HOME) {
+  const wc = contents();
+  if (!wc || wc.isDestroyed()) return;
+  const href = selfTest ? TEST_URL : DISCORD_ORIGIN + (bookmarkRoute(route) ?? DISCORD_HOME);
+  hostStatus = "loading";
+  hostResponseCode = 0;
+  hostNotice = "";
+  reflow();
+  publishState();
+  void wc.loadURL(href).catch(error => {
+    if (wc !== contents() || wc.isDestroyed() || error?.code === "ERR_ABORTED" || error?.errno === -3) return;
+    hostStatus = "error";
+    hostNotice = "Discord no pudo cargar. Comprueba tu conexión o abre el sitio en tu navegador.";
+    reflow();
+    publishState();
+  });
+}
+
+function ensureView() {
+  const current = contents();
+  if (current && !current.isDestroyed()) return false;
+  view = new WebContentsView({ webPreferences: { ...SAFE, session: hostSession } });
+  view.setBackgroundColor("#090f1a");
+  window.contentView.addChildView(view);
+  const wc = view.webContents;
+  restrictTopLevel(wc, url => selfTest ? url === TEST_URL : !!discordURL(url));
+  wc.on("did-start-navigation", (event, _url, isSameDocument, isMainFrame) => {
+    const main = event.isMainFrame ?? isMainFrame;
+    const same = event.isSameDocument ?? isSameDocument;
+    if (main === false || same) return;
+    navigationGeneration++;
+    insertedCssKey = null;
+    cssApplied = false;
+    hostNotice = "";
+    hostStatus = "loading";
+    publishState();
+  });
+  wc.on("did-navigate", (event, url, code) => {
+    hostResponseCode = event.httpResponseCode ?? code ?? 0;
+    updateDocument(event.url ?? url, true);
+  });
+  wc.on("did-navigate-in-page", (event, url, isMainFrame) => {
+    if ((event.isMainFrame ?? isMainFrame) !== false) updateDocument(event.url ?? url, true);
+  });
+  wc.on("dom-ready", () => updateDocument(wc.getURL(), false));
+  wc.on("did-finish-load", () => updateDocument(wc.getURL(), false));
+  wc.on("did-stop-loading", publishState);
+  wc.on("did-fail-load", (_event, code, _description, _url, isMainFrame) => {
+    if (!isMainFrame || code === -3) return;
+    hostStatus = "error";
+    hostNotice = "Discord no pudo cargar. Comprueba tu conexión o abre el sitio en tu navegador.";
+    reflow();
+    publishState();
+  });
+  wc.on("render-process-gone", () => {
+    hostStatus = "error";
+    hostNotice = "La página se cerró inesperadamente. Puedes volver a cargarla sin perder los ajustes.";
+    cssApplied = false;
+    reflow();
+    publishState();
+  });
+  reflow();
+  return true;
+}
+
+function openSection(key, route) {
+  const target = navigateSection(key);
+  if (!target) return state();
+  page = target;
+  if (HOST_TABS.has(page)) {
+    const created = ensureView();
+    if (created || route) loadHost(route);
+  }
+  reflow();
+  return state();
+}
+
+function installActions() {
+  handle("state", () => state());
+  handle("navigate", key => openSection(key));
+  handle("open-route", route => {
+    const value = bookmarkRoute(route);
+    return value ? openSection("chat", value) : state();
+  });
+  handle("host", action => {
+    const wc = contents();
+    if (action === "browser" && !inTest) {
+      // Only a fixed official destination; never forward raw remote href, opaque credential URLs, or external schemes.
+      void shell.openExternal(lastHostRoute ? DISCORD_ORIGIN + lastHostRoute : ACCOUNT_HREF).catch(() => {});
+      return state();
+    }
+    if (action === "clear-grants") {
+      allowedMedia.clear();
+      return state();
+    }
+    if (!HOST_TABS.has(page) || !wc || wc.isDestroyed()) return state();
+    if (action === "back" && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+    if (action === "forward" && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
+    if (action === "reload") loadHost(lastHostRoute ?? DISCORD_HOME);
+    if (action === "friends") loadHost(DISCORD_HOME);
+    return state();
+  });
+  handle("save-appearance", async input => {
+    prefs.appearance = appearance(input);
+    await saveSettings();
+    await applyTheme();
+    return state();
+  });
+  handle("preview-appearance", input => palette(input));
+  handle("reset-appearance", async () => {
+    prefs.appearance = appearance(DEFAULT_APPEARANCE);
+    themeDisabled = false;
+    await saveSettings();
+    await applyTheme();
+    return state();
+  });
+  handle("safe-mode", async value => {
+    if (typeof value !== "boolean") return state();
+    themeDisabled = value;
+    await applyTheme();
+    return state();
+  });
+  handle("setting-recent", async value => {
+    if (typeof value !== "boolean") return state();
+    prefs.recentEnabled = value;
+    if (!value) recents = [];
+    await saveSettings();
+    return state();
+  });
+  handle("favorite-add", async text => {
+    const route = lastHostRoute;
+    const name = label(text);
+    if (!route || !name) return state();
+    prefs.favorites = [{ route, name }, ...prefs.favorites.filter(item => item.route !== route)].slice(0, 24);
+    await saveSettings();
+    return state();
+  });
+  handle("favorite-remove", async raw => {
+    const route = bookmarkRoute(raw);
+    if (!route) return state();
+    prefs.favorites = prefs.favorites.filter(item => item.route !== route);
+    await saveSettings();
+    return state();
+  });
+}
+
+function securityHeaders(mime, csp) {
+  return { "Content-Type": mime, "Content-Security-Policy": csp, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" };
+}
+
+function installProtocols() {
+  shellSession.protocol.handle("dragoncord", async request => {
+    const url = new URL(request.url);
+    const mime = MIME.get(url.pathname);
+    if (url.hostname !== "app" || url.port || url.search || url.hash || request.method !== "GET" || !mime) return new Response(null, { status: 404 });
+    const data = await fsp.readFile(path.join(__dirname, "shell", path.basename(url.pathname)));
+    return new Response(data, { headers: securityHeaders(mime, SHELL_CSP) });
+  });
+  shellSession.setPermissionCheckHandler(() => false);
+  shellSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+  if (selfTest) {
+    hostSession.protocol.handle("dragoncord-test", request => {
+      if (request.url !== TEST_URL || request.method !== "GET") return new Response(null, { status: 404 });
+      return new Response("<!doctype html><meta charset=utf-8><title>Offline self-test</title><main id=fixture>DragonCord isolated host test</main>",
+        { headers: securityHeaders("text/html; charset=utf-8", "default-src 'none'") });
+    });
+  }
+}
+
+async function start() {
+  prefs = await readSettings();
+  shellSession = session.fromPartition(SHELL_PARTITION);
+  hostSession = session.fromPartition(inTest ? "dragoncord-test-host" : HOST_PARTITION);
+  installProtocols();
+  permissions(hostSession);
+  installActions();
+  window = new BrowserWindow({
+    title: "DragonCord Genesis", width: 1380, height: 900, minWidth: 850, minHeight: 625,
+    backgroundColor: "#080f1b", icon: path.join(__dirname, "shell", "dragoncord.png"), show: false,
+    autoHideMenuBar: true,
+    webPreferences: { ...SAFE, session: shellSession, preload: path.join(__dirname, "preload.cjs") },
+  });
+  window.setMenu(null);
+  restrictTopLevel(window.webContents, url => url === SHELL_URL);
+  window.on("resize", reflow);
+  window.on("closed", () => {
+    const wc = contents();
+    if (wc && !wc.isDestroyed()) wc.close();
+    window = undefined;
+    view = undefined;
+  });
+  window.once("ready-to-show", () => window?.show());
+  await window.loadURL(SHELL_URL);
+  if (inTest) {
+    selfTestDeadline = setTimeout(() => finishSelfTest(new Error("self-test timed out")), verifyHost ? 50000 : 30000);
+    try {
+      const test = require("./self-test.cjs");
+      const checks = await test({ window, contents, state, settingsPath }, verifyHost);
+      await finishSelfTest(null, checks);
+    } catch (error) {
+      await finishSelfTest(error);
+    }
+  }
+}
+
+let smokeFinished = false;
+async function finishSelfTest(error, checks = []) {
+  if (smokeFinished) return;
+  smokeFinished = true;
+  clearTimeout(selfTestDeadline);
+  const report = { ok: !error, checks, version: app.getVersion() };
+  if (error) report.error = error instanceof Error ? error.message : String(error);
+  try {
+    const address = process.env.DRAGONCORD_SELF_TEST_RESULT;
+    if (address) {
+      const relative = path.relative(os.tmpdir(), address);
+      if (!path.isAbsolute(address) || !relative || relative.startsWith("..") || path.isAbsolute(relative) || path.extname(relative) !== ".json") throw new Error("Expected a new .json self-test result under the temporary directory");
+      await fsp.writeFile(address, JSON.stringify(report, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
+    }
+  } catch (writeError) {
+    report.ok = false;
+    report.error = writeError.message;
+  }
+  console[report.ok ? "log" : "error"](JSON.stringify(report));
+  app.exit(report.ok ? 0 : 1);
+}
+
+if (singleInstance) {
+  app.on("second-instance", () => {
+    if (window?.isMinimized()) window.restore();
+    window?.focus();
+  });
+  app.on("window-all-closed", () => app.quit());
+  void app.whenReady().then(start).catch(error => {
+    if (inTest) void finishSelfTest(error);
+    else {
+      console.error("DragonCord startup failure:", error instanceof Error ? error.message : String(error));
+      dialog.showErrorBox("DragonCord Genesis", "No se pudo iniciar DragonCord. La sesión de Discord no se ha modificado.");
+      app.exit(1);
+    }
+  });
+}
