@@ -1,0 +1,593 @@
+stable class ManagerApplication {
+  <runtime stability> = Stable
+}
+unstable class DownloadManager {
+  unstable val httpClient: HttpClient
+  <runtime stability> = Unstable
+}
+stable class Success {
+  <runtime stability> = Stable
+}
+stable class Cancelled {
+  <runtime stability> = Stable
+}
+stable class Error {
+  stable val debugReason: String
+  <runtime stability> = Stable
+}
+unstable class InstallManager {
+  unstable val context: Context
+  unstable val prefs: PreferenceManager
+  stable var current$delegate: MutableState<PackageInfo?>
+  <runtime stability> = Unstable
+}
+unstable class PreferenceManager {
+  unstable val DEFAULT_MODULE_LOCATION: File
+  unstable val legacyModuleLocations: List<File>
+  stable var packageName$delegate: Preference<String>
+  stable var appName$delegate: Preference<String>
+  stable var discordVersion$delegate: Preference<String>
+  stable var releaseSequence$delegate: Preference<String>
+  stable var installedLoaderSha256$delegate: Preference<String>
+  stable var notifiedLoaderSha256$delegate: Preference<String>
+  stable var pendingInstallToken$delegate: Preference<String>
+  stable var patchIcon$delegate: Preference<Boolean>
+  stable var debuggable$delegate: Preference<Boolean>
+  stable var mirror$delegate: Preference<Mirror>
+  stable var monet$delegate: Preference<Boolean>
+  stable var isDeveloper$delegate: Preference<Boolean>
+  stable var autoClearCache$delegate: Preference<Boolean>
+  stable var theme$delegate: Preference<Theme>
+  stable var channel$delegate: Preference<Type>
+  stable var updateDuration$delegate: Preference<UpdateCheckerDuration>
+  stable var moduleLocation$delegate: Preference<File>
+  stable var installMethod$delegate: Preference<InstallMethod>
+  stable var logsAlternateBackground$delegate: Preference<Boolean>
+  stable var logsLineWrap$delegate: Preference<Boolean>
+  stable var allowDowngrade$delegate: Preference<Boolean>
+  stable var discordSource$delegate: Preference<DiscordSource>
+  stable var hasAskedForBatteryOpt$delegate: Preference<Boolean>
+  stable var edition$delegate: Preference<Edition>
+  <runtime stability> = Unstable
+}
+unstable class BasePreferenceManager {
+  unstable val prefs: SharedPreferences
+  <runtime stability> = Unstable
+}
+unstable class InstallReceiver {
+  unstable val installManager$delegate: Lazy<InstallManager>
+  <runtime stability> = Unstable
+}
+unstable class RestRepository {
+  unstable val service: RestService
+  <runtime stability> = Unstable
+}
+stable class Result {
+  stable val status: Int
+  stable val message: String?
+  <runtime stability> = Stable
+}
+unstable class InstallResults {
+  unstable val pending: ConcurrentHashMap<Int, CompletableDeferred<Result>>
+  <runtime stability> = Unstable
+}
+unstable class SessionInstaller {
+  unstable val context: Context
+  unstable val packageManager: PackageManager
+  <runtime stability> = Unstable
+}
+stable class InstallFailedException {
+  <runtime stability> = Stable
+}
+unstable class InstallService {
+  unstable val messages: Map<Int, Int>
+  <runtime stability> = Unstable
+}
+unstable class ShizukuInstaller {
+  unstable val context: Context
+  unstable val installManager$delegate: Lazy<InstallManager>
+  unstable val prefs$delegate: Lazy<PreferenceManager>
+  <runtime stability> = Unstable
+}
+unstable class ShizukuPermissions {
+  stable val REQUEST_CODE: Int
+  unstable val _permissionsGranted: MutableSharedFlow<Boolean>
+  unstable var permissionResultListener: OnRequestPermissionResultListener
+  <runtime stability> = Unstable
+}
+stable class Step {
+  stable var status$delegate: MutableState<StepStatus>
+  stable var progress$delegate: MutableState<Float?>
+  stable var durationMs$delegate: MutableIntState
+}
+stable class StepRunner {
+  stable val discordVersion: DiscordVersion
+  stable val useInstalled: Boolean
+  unstable val preferenceManager$delegate: Lazy<PreferenceManager>
+  unstable val context$delegate: Lazy<Context>
+  stable val debugInfo: String
+  stable val logger: Logger
+  unstable val cacheDir: File
+  unstable val discordCacheDir: File
+  unstable val patchedDir: File
+  unstable val signedDir: File
+  unstable val lspatchedDir: File
+  stable var currentStep$delegate: MutableState<Step?>
+  stable var completed$delegate: MutableState<Boolean>
+  stable var downloadErrored$delegate: MutableState<Boolean>
+  stable val steps: ImmutableList<Step>
+}
+stable class CopyInstalledDiscordStep {
+  unstable val workingDir: File
+  unstable val context$delegate: Lazy<Context>
+  stable val group: StepGroup
+  stable val nameRes: Int
+  unstable var apks: List<File>
+}
+stable class DownloadBaseStep {
+  stable val nameRes: Int
+  stable val versionCode: String
+  stable val split: String?
+  stable val downloadMirrorUrlPath: String
+  unstable val destination: File
+  unstable val workingCopy: File
+}
+stable class DownloadLangStep {
+  stable val nameRes: Int
+  stable val versionCode: String
+  stable val split: String
+  stable val downloadMirrorUrlPath: String
+  unstable val destination: File
+  unstable val workingCopy: File
+}
+stable class DownloadLibsStep {
+  stable val arch: String
+  stable val nameRes: Int
+  stable val versionCode: String
+  stable val split: String
+  stable val downloadMirrorUrlPath: String
+  unstable val destination: File
+  unstable val workingCopy: File
+}
+stable class DownloadModStep {
+  unstable val http$delegate: Lazy<HttpClient>
+  unstable val context$delegate: Lazy<Context>
+  stable val nameRes: Int
+  unstable val destination: File
+  unstable val workingCopy: File
+  unstable var release: SignedRelease?
+  stable var signedLoaderSha256: String?
+}
+stable class DownloadResourcesStep {
+  stable val nameRes: Int
+  stable val versionCode: String
+  stable val split: String
+  stable val downloadMirrorUrlPath: String
+  unstable val destination: File
+  unstable val workingCopy: File
+}
+stable class DiscordDownloadStep {
+  <runtime stability> = Stable
+}
+stable class DownloadStep {
+  unstable val preferenceManager$delegate: Lazy<PreferenceManager>
+  unstable val downloadManager$delegate: Lazy<DownloadManager>
+  unstable val context$delegate: Lazy<Context>
+  stable val downloadFullUrl: String?
+  stable val downloadMirrorUrlPath: String?
+  stable val downloadFallbackUrl: String?
+  stable val group: StepGroup
+  stable var cached$delegate: MutableState<Boolean>
+}
+stable class InstallStep {
+  unstable val lspatchedDir: File
+  unstable val preferences$delegate: Lazy<PreferenceManager>
+  unstable val context$delegate: Lazy<Context>
+  stable val group: StepGroup
+  stable val nameRes: Int
+  <runtime stability> = Stable
+}
+stable class AddModStep {
+  unstable val signedDir: File
+  unstable val lspatchedDir: File
+  unstable val preferences$delegate: Lazy<PreferenceManager>
+  stable val group: StepGroup
+  stable val nameRes: Int
+  <runtime stability> = Stable
+}
+stable class PatchManifestsStep {
+  unstable val preferences$delegate: Lazy<PreferenceManager>
+  stable val group: StepGroup
+  stable val nameRes: Int
+  <runtime stability> = Stable
+}
+stable class PresignApksStep {
+  unstable val signedDir: File
+  stable val group: StepGroup
+  stable val nameRes: Int
+  <runtime stability> = Stable
+}
+stable class ReplaceIconStep {
+  unstable val preferences$delegate: Lazy<PreferenceManager>
+  unstable val context$delegate: Lazy<Context>
+  stable val group: StepGroup
+  stable val nameRes: Int
+  <runtime stability> = Stable
+}
+unstable class ApkSignature {
+  unstable val DISCORD_CERTIFICATES: Set<String>
+  <runtime stability> = Unstable
+}
+stable class ArscUtil {
+  <runtime stability> = Stable
+}
+unstable class ManifestIconInfo {
+  unstable val squareIcon: BinaryResourceIdentifier
+  unstable val roundIcon: BinaryResourceIdentifier
+  <runtime stability> = Unstable
+}
+stable class AxmlUtil {
+  <runtime stability> = Stable
+}
+stable class Info {
+  stable val packageName: String?
+  stable val versionCode: Long?
+  stable val split: String?
+  <runtime stability> = Stable
+}
+stable class DiscordApkManifest {
+  stable val MAX_MANIFEST_BYTES: Long
+  <runtime stability> = Stable
+}
+stable class LogEntry {
+  stable val message: String
+  stable val level: Level
+  stable val timestampMillis: Long
+}
+stable class Logger {
+  stable val tag: String
+  unstable val logs: MutableList<LogEntry>
+}
+stable class ManifestPatcher {
+  stable val ANDROID_NAMESPACE: String
+  stable val USES_CLEARTEXT_TRAFFIC: String
+  stable val DEBUGGABLE: String
+  stable val REQUEST_LEGACY_EXTERNAL_STORAGE: String
+  stable val NETWORK_SECURITY_CONFIG: String
+  stable val LABEL: String
+  stable val PACKAGE: String
+  stable val COMPILE_SDK_VERSION: String
+  stable val COMPILE_SDK_VERSION_CODENAME: String
+  stable val DRNE_PERMISSION: String
+  stable val ATTR_DEBUGGABLE: Int
+  stable val ATTR_USES_CLEARTEXT_TRAFFIC: Int
+  stable val ATTR_REQUEST_LEGACY_EXTERNAL_STORAGE: Int
+  stable val ATTR_NETWORK_SECURITY_CONFIG: Int
+  stable val DISCORD_DRNE_PERMISSION: String
+  <runtime stability> = Stable
+}
+stable class Patcher {
+  <runtime stability> = Stable
+}
+unstable class $serializer {
+  unstable val descriptor: SerialDescriptor
+  <runtime stability> = Unstable
+}
+unstable class $serializer {
+  unstable val descriptor: SerialDescriptor
+  <runtime stability> = Unstable
+}
+unstable class SignedRelease {
+  stable val sequence: Long
+  unstable val files: Map<String, ReleaseFile>
+  <runtime stability> = Unstable
+}
+unstable class Signer {
+  unstable val password: CharArray
+  unstable val context$delegate: Lazy<Context>
+  unstable val cacheDir: @[FlexibleNullability] File?
+  unstable val filesDir: @[FlexibleNullability] File?
+  unstable val keyStore$delegate: Lazy<File>
+  unstable val signerConfig$delegate: Lazy<@[FlexibleNullability] SignerConfig?>
+  <runtime stability> = Unstable
+}
+unstable class $serializer {
+  unstable val descriptor: SerialDescriptor
+  <runtime stability> = Unstable
+}
+stable class BuildInfo {
+  stable val bundle: String
+  stable val loader: String
+  stable val loaderVersion: String
+  stable val loaderVersionCode: Int
+  stable val commit: String
+  stable val builtAt: String
+  <runtime stability> = Stable
+}
+unstable class $serializer {
+  unstable val descriptor: SerialDescriptor
+  <runtime stability> = Unstable
+}
+unstable class Info {
+  stable val message: String
+  unstable val committer: Committer
+  stable val author: GitAuthor?
+  <runtime stability> = Unstable
+}
+unstable class $serializer {
+  unstable val descriptor: SerialDescriptor
+  <runtime stability> = Unstable
+}
+unstable class Committer {
+  unstable val date: Instant
+  <runtime stability> = Unstable
+}
+unstable class $serializer {
+  unstable val descriptor: SerialDescriptor
+  <runtime stability> = Unstable
+}
+stable class GitAuthor {
+  stable val name: String?
+  <runtime stability> = Stable
+}
+unstable class $serializer {
+  unstable val descriptor: SerialDescriptor
+  <runtime stability> = Unstable
+}
+unstable class Commit {
+  stable val sha: String
+  unstable val info: Info
+  stable val url: String
+  stable val author: User?
+  <runtime stability> = Unstable
+}
+unstable class $serializer {
+  unstable val descriptor: SerialDescriptor
+  <runtime stability> = Unstable
+}
+stable class Versions {
+  stable val alpha: String
+  stable val beta: String
+  stable val stable: String
+  <runtime stability> = Stable
+}
+unstable class $serializer {
+  unstable val descriptor: SerialDescriptor
+  <runtime stability> = Unstable
+}
+stable class Index {
+  stable val latest: Versions
+  <runtime stability> = Stable
+}
+unstable class $serializer {
+  unstable val descriptor: SerialDescriptor
+  <runtime stability> = Unstable
+}
+unstable class Release {
+  stable val tagName: String
+  stable val versionName: String
+  unstable val assets: List<Asset>
+  <runtime stability> = Unstable
+}
+unstable class $serializer {
+  unstable val descriptor: SerialDescriptor
+  <runtime stability> = Unstable
+}
+stable class Asset {
+  stable val name: String
+  stable val browserDownloadUrl: String
+  <runtime stability> = Stable
+}
+unstable class $serializer {
+  unstable val descriptor: SerialDescriptor
+  <runtime stability> = Unstable
+}
+stable class User {
+  stable val username: String
+  stable val avatar: String
+  <runtime stability> = Stable
+}
+unstable class HttpService {
+  unstable val json: Json
+  unstable val http: HttpClient
+  <runtime stability> = Unstable
+}
+unstable class RestService {
+  unstable val httpService: HttpService
+  unstable val prefs: PreferenceManager
+  <runtime stability> = Unstable
+}
+runtime class Success {
+  runtime val data: D
+  <runtime stability> = Parameter(D)
+}
+stable class Error {
+  stable val error: ApiError
+  <runtime stability> = Stable
+}
+stable class Failure {
+  stable val error: ApiFailure
+  <runtime stability> = Stable
+}
+stable class ApiError {
+  <runtime stability> = Stable
+}
+stable class ApiFailure {
+  <runtime stability> = Stable
+}
+unstable class CommitsPagingSource {
+  unstable val repo: RestRepository
+  <runtime stability> = Unstable
+}
+stable class Ipv4FirstDns {
+  <runtime stability> = Stable
+}
+stable class MainActivity {
+  <runtime stability> = Stable
+}
+stable class AboutScreen {
+  <runtime stability> = Stable
+}
+stable class HomeScreen {
+  <runtime stability> = Stable
+}
+stable class InstallerScreen {
+  stable val version: DiscordVersion
+  stable val useInstalled: Boolean
+  stable val key: String
+  <runtime stability> = Stable
+}
+unstable class LogViewerScreen {
+  unstable val logs: List<LogEntry>
+  <runtime stability> = Unstable
+}
+stable class LibrariesScreen {
+  <runtime stability> = Stable
+}
+stable class AdvancedSettings {
+  <runtime stability> = Stable
+}
+stable class AppearanceSettings {
+  <runtime stability> = Stable
+}
+stable class CustomizationSettings {
+  <runtime stability> = Stable
+}
+stable class DeveloperSettings {
+  <runtime stability> = Stable
+}
+stable class SettingsScreen {
+  <runtime stability> = Stable
+}
+stable class Ink {
+  stable val Night: Color
+  stable val Panel: Color
+  stable val PanelHi: Color
+  stable val Line: Color
+  stable val Ice: Color
+  stable val Cobalt: Color
+  stable val CobaltHi: Color
+  stable val Paper: Color
+  stable val Mist: Color
+  stable val Dim: Color
+  stable val Bamboo: Color
+  stable val Ember: Color
+  stable val Honey: Color
+  stable val DayBase: Color
+  stable val DayPanel: Color
+  stable val DayPanelHi: Color
+  stable val DayLine: Color
+  stable val DayInk: Color
+  stable val DaySubtle: Color
+  stable val DayCobalt: Color
+  <runtime stability> = Stable
+}
+unstable class HomeViewModel {
+  unstable val repo: RestRepository
+  unstable val context: Context
+  unstable val prefs: PreferenceManager
+  unstable val installManager: InstallManager
+  unstable val downloadManager: DownloadManager
+  unstable val http: HttpClient
+  unstable val cacheDir: File
+  stable var discordVersions$delegate: MutableState<Map<Type, DiscordVersion?>?>
+  stable var versionsFailed$delegate: MutableState<Boolean>
+  stable var installedDiscord$delegate: MutableState<DiscordVersion?>
+  stable var release$delegate: MutableState<Release?>
+  stable var publishedLoaderSha$delegate: MutableState<String?>
+  stable var installedLoaderFallback$delegate: MutableState<String>
+  stable var usesPublishedLoader$delegate: MutableState<Boolean>
+  stable var updateDownloadUrl$delegate: MutableState<String?>
+  stable var showUpdateDialog$delegate: MutableState<Boolean>
+  stable var isUpdating$delegate: MutableState<Boolean>
+  unstable val commits: Flow<PagingData<Commit>>
+  stable var classicInstallerInstalled$delegate: MutableState<Boolean>
+  stable var isGettingClassic$delegate: MutableState<Boolean>
+  stable var classicProgress$delegate: MutableState<Float?>
+  <runtime stability> = Unstable
+}
+unstable class InstallerViewModel {
+  unstable val context: Context
+  unstable val installManager: InstallManager
+  stable val runner: StepRunner
+  unstable val groupedSteps: ImmutableMap<StepGroup, List<Step>>
+  unstable val tempLogStorageDir: File
+  unstable val logsString$delegate: Lazy<String>
+  unstable val installationRunning: AtomicBoolean
+  unstable val job: Job
+  stable var backDialogOpened$delegate: MutableState<Boolean>
+  stable var expandedGroup$delegate: MutableState<StepGroup?>
+  <runtime stability> = Unstable
+}
+unstable class LogViewerViewModel {
+  unstable val context: Context
+  unstable val logs: List<LogEntry>
+  unstable val tempLogStorageDir: File
+  unstable val logsString$delegate: Lazy<String>
+  stable val maxLogLength: Int
+  <runtime stability> = Unstable
+}
+unstable class LibrariesViewModel {
+  unstable val libraries: Libs
+  <runtime stability> = Unstable
+}
+unstable class AdvancedSettingsViewModel {
+  unstable val context: Context
+  unstable val prefs: PreferenceManager
+  unstable val cacheDir: File
+  <runtime stability> = Unstable
+}
+unstable class UpdateBroadcastReceiver {
+  unstable val prefs$delegate: Lazy<PreferenceManager>
+  <runtime stability> = Unstable
+}
+unstable class UpdateWorker {
+  unstable val context: Context
+  unstable val api$delegate: Lazy<RestRepository>
+  unstable val prefs$delegate: Lazy<PreferenceManager>
+  unstable val installManager$delegate: Lazy<InstallManager>
+  unstable val http$delegate: Lazy<HttpClient>
+  <runtime stability> = Unstable
+}
+unstable class Constants {
+  unstable val TEAM_MEMBERS: List<TeamMember>
+  unstable val REVENGE_TEAM: List<TeamMember>
+  stable val DUMMY_VERSION: DiscordVersion
+  <runtime stability> = Unstable
+}
+stable class Actions {
+  stable val INSTALL: String
+  <runtime stability> = Stable
+}
+stable class Extras {
+  stable val VERSION: String
+  stable val TOKEN: String
+  stable val DRAGONCORD_UPDATE: String
+  <runtime stability> = Stable
+}
+stable class Intents {
+  <runtime stability> = Stable
+}
+stable class Channels {
+  stable val UPDATE: String
+  <runtime stability> = Stable
+}
+stable class TeamMember {
+  stable val name: String
+  stable val role: String
+  stable val username: String
+  <runtime stability> = Stable
+}
+stable class DimenUtils {
+  <runtime stability> = Stable
+}
+stable class InstalledDiscord {
+  stable val PACKAGE: String
+  <runtime stability> = Stable
+}
+stable class DiscordVersion {
+  stable val major: Int
+  stable val minor: Int
+  stable val type: Type
+  <runtime stability> = Stable
+}

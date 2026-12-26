@@ -1,0 +1,6 @@
+[
+    {
+        "merged": "io.github.revenge.xposed.app-debug-13:/drawable_ic_dragoncord_module.xml.flat",
+        "source": "io.github.revenge.xposed.app-main-15:/drawable/ic_dragoncord_module.xml"
+    }
+]

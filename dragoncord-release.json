@@ -1,27 +1,27 @@
 {
     "format": 1,
-    "sequence": 1798252985,
-    "commit": "53c33d51081c60f19db93a228a583a3d6f7a31e0",
+    "sequence": 1798253744,
+    "commit": "9a07d0c9afad47f79a80871eebf1d5018e37227b",
     "files": {
         "dragoncord-installer.apk": {
             "size": 19578317,
-            "sha256": "90d36064c4d16f52322b450bbc4884e9967c1e68ecffd0c924c582f47fa46aee"
+            "sha256": "e8341845e55854d105d197fe438d386e1fca7ef62be9adf8e1673440a0e232da"
         },
         "dragoncord-xposed.apk": {
             "size": 7046161,
-            "sha256": "c853632ce386330e3e430985e5caefaddd5c6362ab702068c8ec579202ce8d1d"
+            "sha256": "28d7a946adef06d3923b01046c84ed3b2a5d8cbccc373bac22597bd9bcc0698f"
         },
         "dragoncord.min.js": {
-            "size": 1865163,
-            "sha256": "109b6edeb6d5320abde93d7cabed91965886a9dd3365c45516993facd3555aee"
+            "size": 1872927,
+            "sha256": "423a0a4e14286f10599237f5fe539df5c3dd8d244c9cd84dfcb354b0f2cb8c4a"
         },
         "dragoncord.v98.hbc": {
-            "size": 3701863,
-            "sha256": "1309d6320af7166f03eea0a125e30778cf958cdb9cfa51cb44ce341c146dcb1a"
+            "size": 3711962,
+            "sha256": "5673b051dda5159ae138ce7ecb1e04decd3e5a894824943f10466f709899bd9a"
         },
         "dragoncord.v99.hbc": {
-            "size": 3670979,
-            "sha256": "a715ced8fb9afc53fde070316db1449ba288760ea455d3219f8e17e1200c6596"
+            "size": 3681002,
+            "sha256": "0f1a91531a3fcaf9f3f8ffc7e046fe586fd9fb0e30360746cdf7b8679492cb46"
         }
     }
 }
