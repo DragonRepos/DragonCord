@@ -183,7 +183,7 @@ $null = Assert-WindowsExecutable $setup
 $license = Get-ChildItem -LiteralPath 'dist/win-unpacked' -File | Where-Object Name -eq 'LICENSE.electron.txt'
 $notices = Get-ChildItem -LiteralPath 'dist/win-unpacked' -File | Where-Object Name -eq 'LICENSES.chromium.html'
 if (-not $license -or -not $notices) { throw 'Electron and Chromium notices must ship with the binaries.' }
-foreach ($notice in @('LICENSE-DragonCord.txt', 'UPSTREAM-DragonCord.md', 'THIRD-PARTY-NOTICES.md')) {
+foreach ($notice in @('LICENSE-DragonCord.txt', 'UPSTREAM-DragonCord.md', 'THIRD-PARTY-NOTICES.md', 'LICENSE-Android-Plugin-Catalog-GPL-3.0.txt')) {
     if (-not (Test-Path -LiteralPath "dist/win-unpacked/resources/$notice" -PathType Leaf)) {
         throw "Missing DragonCord repository notice: $notice"
     }
