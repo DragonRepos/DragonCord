@@ -13,6 +13,7 @@ import { isSafeMode } from "@core/debug/safeMode";
 import { t } from "@core/i18n";
 import { describeRisk, isSerious, type RiskFinding, scanPluginCode, SERIOUS } from "@core/pluginScan";
 import { listSnapshots } from "@core/snapshots";
+import { DragonPageHeader } from "@core/ui/dragon/DragonUI";
 import { VdPluginManager } from "@core/vendetta/plugins";
 import { isCorePlugin, isPluginInstalled, registeredPlugins } from "@lib/addons/plugins";
 import { findAssetId } from "@lib/api/assets";
@@ -20,7 +21,7 @@ import { readFile } from "@lib/api/native/fs";
 import { callLoaderMethod } from "@lib/api/native/modules";
 import { settings } from "@lib/api/settings";
 import formatDate from "@lib/utils/formatDate";
-import { Stack, TableRow, TableRowGroup, Text } from "@metro/common/components";
+import { Stack, TableRow, TableRowGroup } from "@metro/common/components";
 import { ErrorBoundary } from "@ui/components";
 import { useEdgeInsets } from "@ui/insets";
 import { useEffect, useState } from "react";
@@ -180,9 +181,7 @@ export default function Security() {
     return <ErrorBoundary>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 38 + bottom }}>
             <Stack style={{ paddingVertical: 24, paddingHorizontal: 12 }} spacing={24}>
-                <Text variant="text-sm/medium" color="text-muted">
-                    {t("What DragonCord checked about the code that runs in Discord. Nothing shows as fine here without a check behind it.")}
-                </Text>
+                <DragonPageHeader title="DragonGuard" eyebrow="DRAGONCORD" subtitle={t("What DragonCord checked about the code that runs in Discord. Nothing shows as fine here without a check behind it.")} />
                 <TableRowGroup title={t("Updates")}>
                     <BundleRows status={status} />
                 </TableRowGroup>

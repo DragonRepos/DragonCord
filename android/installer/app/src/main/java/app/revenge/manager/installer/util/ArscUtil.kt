@@ -43,6 +43,21 @@ object ArscUtil {
     }
 
     /**
+     * Registers an independent compiled drawable file added to the APK's ZIP.
+     * Its path is stored in the shared resource-table string pool, not the package key pool.
+     */
+    fun BinaryResourceFile.addDrawableFileResource(name: String, path: String): BinaryResourceIdentifier {
+        val stringIndex = getMainArscChunk().stringPool.addString(path, /* deduplicate = */ true)
+        return getPackageChunk().addResource(
+            typeName = "drawable",
+            resourceName = name,
+            configurations = { true },
+            valueType = BinaryResourceValue.Type.STRING,
+            valueData = stringIndex,
+        )
+    }
+
+    /**
      * Adds a new color resource to all configuration variants in an arsc package.
      *
      * @param name The new resource name.

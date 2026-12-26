@@ -19,8 +19,12 @@ const themes = builtin.builtinThemes().map(({ id }: { id: string; }) => builtin.
 describe("each built-in theme", () => {
     test("there are the DragonCord theme and Theme Studio's presets, each with an ID that isn't a link", () => {
         const ids = builtin.builtinThemes().map((t: any) => t.id);
-        expect(ids).toContain("dragoncord:theme/dragoncord");
-        expect(ids.length).toBe(9);
+        // Neon Evolution and Obsidian were introduced alongside the existing nine presets.
+        const expected = [
+            "dragoncord", "forest", "midnight", "mono", "neon", "neon-evolution",
+            "obsidian", "ocean", "rose", "soft", "sunset",
+        ].map(key => `dragoncord:theme/${key}`).sort();
+        expect([...ids].sort()).toEqual(expected);
         for (const id of ids) {
             expect(builtin.isBuiltinTheme(id)).toBe(true);
             expect(/^https?:/.test(id)).toBe(false);
@@ -79,7 +83,7 @@ describe("each built-in theme", () => {
         });
     }
 
-    test("only the DragonCord theme has the panda wallpaper", () => {
+    test("only the DragonCord theme has the DragonCord emblem wallpaper", () => {
         expect(themes.filter((t: any) => t.background).map((t: any) => t.name)).toEqual(["DragonCord"]);
         const dragoncord = themes.find((t: any) => t.name === "DragonCord")!;
         // DragonCord's own palette, exactly: night for the chat, panel for cards, paper for text

@@ -561,7 +561,7 @@ class HomeScreen : Screen {
         TopAppBar(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // DragonCord's panda on night blue, as on the launcher. The launcher icon itself is an adaptive icon,
+                    // DragonCord's dragon on night blue, as on the launcher. The launcher icon itself is an adaptive icon,
                     // which Compose can't draw: its foreground picture is, on the icon's own color
                     Image(
                         painter = painterResource(R.drawable.ic_launcher_foreground),

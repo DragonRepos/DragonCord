@@ -13,6 +13,8 @@ export interface Settings {
         fromCrashes?: boolean;
     };
     enableEvalCommand?: boolean;
+    /** Enables motion in DragonCord-owned panels; the OS reduce-motion setting always wins. */
+    dragonMotion?: boolean;
     /** "auto" (or unset) follows Discord's language */
     language?: "auto" | import("@core/i18n").DragonCordLanguage;
 }

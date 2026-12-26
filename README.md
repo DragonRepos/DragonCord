@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🐉 DragonCord
+<picture><source media="(prefers-color-scheme: dark)" srcset="bundle/assets/wordmark/wordmark+slogan-dark.svg"><img src="bundle/assets/wordmark/wordmark+slogan-light.svg" alt="DragonCord" width="510"></picture>
+
+# DragonCord
 
 ### Your Discord. Your rules. Your style.
 
@@ -51,7 +53,7 @@ Experimental installer builds are not the complete client and may not work corre
 - [x] Import and begin rebranding the source code
 - [x] Configure Android installer CI
 - [ ] Verify Android installer and loader builds
-- [ ] Create original DragonCord artwork
+- [x] Create original DragonCord artwork
 - [ ] Set up independent signing and update distribution
 - [ ] Test plugins and themes
 - [ ] Publish the first Android release

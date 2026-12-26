@@ -9,6 +9,7 @@
  */
 
 import { t } from "@core/i18n";
+import { DragonPageHeader } from "@core/ui/dragon/DragonUI";
 import { notices } from "@core/ui/settings/notices";
 import { turnOnAfterBanRisk } from "@core/ui/settings/pages/Plugins/confirmBanRisk";
 import { VdPluginManager } from "@core/vendetta/plugins";
@@ -302,6 +303,7 @@ export default function PluginBrowser() {
     const sorts: Array<[Sort, string]> = [["newest", t("Newest first")], ["az", t("Name (A-Z)")], ["za", t("Name (Z-A)")]];
 
     const header = <View style={{ gap: 10, paddingBottom: 8 }}>
+        <DragonPageHeader title="DragonStore" eyebrow="DRAGONCORD" subtitle={t("Community plugins")} />
         <Card>
             <Text variant="text-sm/medium" color="text-muted">
                 {t("Plugins made by the community, not by DragonCord, from a list its members keep up to date. They run with full access to your Discord account; only install ones you trust.")}

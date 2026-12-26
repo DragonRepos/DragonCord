@@ -1,44 +1,16 @@
 <p align="center">
   <picture>
-    <source
-      width="512px"
-      media="(prefers-color-scheme: dark)"
-      srcset="assets/wordmark/wordmark+slogan-dark.svg"
-    >
-    <img
-      width="512px"
-      src="assets/wordmark/wordmark+slogan-light.svg"
-    >
+    <source width="512" media="(prefers-color-scheme: dark)" srcset="assets/wordmark/wordmark+slogan-dark.svg">
+    <img width="512" src="assets/wordmark/wordmark+slogan-light.svg" alt="DragonCord">
   </picture>
-  <br>
-  <a href="https://revenge-mod.github.io/">
-       <picture>
-           <source height="32px" media="(prefers-color-scheme: dark)" srcset="assets/logo/logo-dark.svg" />
-           <img height="32px" src="assets/logo/logo-light.svg" />
-       </picture>
-   </a>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-   <a href="https://discord.com/invite/ddcQf3s2Uq">
-       <picture>
-           <source height="32px" media="(prefers-color-scheme: dark)" srcset="https://user-images.githubusercontent.com/13122796/178032563-d4e084b7-244e-4358-af50-26bde6dd4996.png" />
-           <img height="32px" src="https://user-images.githubusercontent.com/13122796/178032563-d4e084b7-244e-4358-af50-26bde6dd4996.png" />
-       </picture>
-   </a>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-   <a href="https://github.com/revenge-mod">
-       <picture>
-           <source height="32px" media="(prefers-color-scheme: dark)" srcset="https://i.ibb.co/dMMmCrW/Git-Hub-Mark.png" />
-           <img height="32px" src="https://i.ibb.co/9wV3HGF/Git-Hub-Mark-Light.png" />
-       </picture>
-   </a>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-
-   </a>
 </p>
 
-# 👊 Revenge
+# DragonCord Bundle
 
 ![GitHub Workflow Status (with event)](https://img.shields.io/github/actions/workflow/status/revenge-mod/revenge-bundle/release.yml)
 [![3-Clause BSD License](https://img.shields.io/badge/License-BSD%203--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
 
-A client modification for Discord Android, continuation of [Bunny](https://github.com/pyoncord/Bunny).
+The shared DragonCord runtime for Discord. Derived from the [Revenge bundle](https://github.com/revenge-mod/revenge-bundle), itself a continuation of [Bunny](https://github.com/pyoncord/Bunny). See [upstream attribution](../UPSTREAM.md).
 
 ## 💪 Features
 
@@ -48,7 +20,7 @@ A client modification for Discord Android, continuation of [Bunny](https://githu
 
 ## ⬇️ Download
 
-This repository releases JavaScript bundles for loaders to execute. These are the official Revenge loaders:
+This directory builds the JavaScript bundle used by DragonCord's loader and installer. Download experimental DragonCord builds via the [project releases](https://github.com/DragonRepos/DragonCord/releases). For upstream Revenge tooling, see:
 
 ### Android
 
@@ -59,12 +31,12 @@ This repository releases JavaScript bundles for loaders to execute. These are th
 
 ### 📙 Contributing
 
-Thank you for considering contributing to Revenge.
+This fork preserves the original Revenge contribution information.
 You can find the contribution guidelines [here](CONTRIBUTING.md).
 
 ### 🛠️ Building
 
-To build Revenge bundle, you can follow the [documentation](/docs).
+To build DragonCord's bundle, follow the [development guide](../docs/DEVELOPMENT.md).
 
 ### 📃 Documentation
 

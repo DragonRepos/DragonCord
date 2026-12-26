@@ -625,6 +625,7 @@ async function screens() {
     // Screenshot name, the title the app shows for the page, and the page
     const pages: Array<[string, () => string, any]> = [
         ["general", () => Strings.GENERAL, require("@core/ui/settings/pages/General").default],
+        ["dragonboost", () => "DragonBoost", require("@core/ui/settings/pages/DragonBoost").default],
         ["plugins", () => Strings.PLUGINS, require("@core/ui/settings/pages/Plugins").default],
         ["messagelogger", () => "MessageLogger", pluginPage("dragoncord.message-logger")],
         ["fakenitro", () => "FakeNitro", pluginPage("dragoncord.fake-nitro")],
@@ -643,7 +644,7 @@ async function screens() {
         for (const language of ["en", "tr"] as const) {
             settings.language = language;
             for (const [name, title, render] of pages) {
-                if (language === "tr" && !["general", "plugins", "messagelogger", "security"].includes(name)) continue;
+                if (language === "tr" && !["general", "dragonboost", "plugins", "messagelogger", "security"].includes(name)) continue;
                 try {
                     showTestScreen({ title: title(), render });
                     await wait(5000);

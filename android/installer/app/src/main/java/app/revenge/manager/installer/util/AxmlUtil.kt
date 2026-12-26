@@ -143,7 +143,8 @@ object AxmlUtil {
                     /* parent = */ xmlChunk,
                 )
                 val endChunk = XmlEndElementChunk(
-                    /* namespaceIndex = */ namespaceIdx,
+                    // The element (unlike the drawable attribute) has no namespace.
+                    /* namespaceIndex = */ -1,
                     /* nameIndex = */ monochromeIdx,
                     /* parent = */ xmlChunk,
                 )

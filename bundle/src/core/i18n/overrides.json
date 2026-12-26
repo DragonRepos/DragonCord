@@ -10295,12 +10295,6 @@
         "es": "Los colores propios de Discord, tal como los tiene Discord. El tema principal.",
         "fr": "Les couleurs de Discord, telles que Discord les a. Le thème principal."
     },
-    "DragonCord's own colors: night blue and ice, with the sleeping panda from the logo in the chat.": {
-        "tr": "DragonCord'un kendi renkleri: gece mavisi ve buz mavisi, sohbette logodaki uyuyan panda ile.",
-        "ru": "Собственные цвета DragonCord: ночной синий и ледяной, со спящей пандой из логотипа в чате.",
-        "es": "Los colores propios de DragonCord: azul noche y hielo, con el panda dormido del logo en el chat.",
-        "fr": "Les couleurs d'DragonCord : bleu nuit et bleu glace, avec le panda endormi du logo dans le chat."
-    },
     "DragonCord's own typeface: narrow and clean.": {
         "tr": "DragonCord'un kendi yazı tipi: dar ve sade.",
         "ru": "Собственный шрифт DragonCord: узкий и чистый.",
@@ -14500,5 +14494,143 @@
         "ru": "Для этого нужен более новый DragonCord: установите последний DragonCord.ipa.",
         "es": "Esto necesita un DragonCord más reciente: instala el último DragonCord.ipa.",
         "fr": "Il faut un DragonCord plus récent : installe le dernier DragonCord.ipa."
+    },
+    "DragonCord could not open this page. Try again.": {
+        "es": "DragonCord no ha podido abrir esta página. Inténtalo de nuevo.",
+        "fr": "DragonCord n’a pas pu ouvrir cette page. Réessayez.",
+        "tr": "DragonCord bu sayfayı açamadı. Tekrar deneyin.",
+        "ru": "DragonCord не удалось открыть эту страницу. Повторите попытку."
+    },
+    "Leave safe mode?": {
+        "es": "¿Salir del modo seguro?",
+        "fr": "Quitter le mode sans échec ?",
+        "tr": "Güvenli moddan çıkılsın mı?",
+        "ru": "Выйти из безопасного режима?"
+    },
+    "Control center": {
+        "es": "Centro de control",
+        "fr": "Centre de contrôle",
+        "tr": "Kontrol merkezi",
+        "ru": "Центр управления"
+    },
+    "Normal mode": {
+        "es": "Modo normal",
+        "fr": "Mode normal",
+        "tr": "Normal mod",
+        "ru": "Обычный режим"
+    },
+    "Bundle startup": {
+        "es": "Arranque del bundle",
+        "fr": "Démarrage du bundle",
+        "tr": "Paketin başlangıcı",
+        "ru": "Запуск пакета"
+    },
+    "Not measured": {
+        "es": "Sin medir",
+        "fr": "Non mesuré",
+        "tr": "Ölçülmedi",
+        "ru": "Не измерено"
+    },
+    "Measured plugin starts": {
+        "es": "Inicios de plugins medidos",
+        "fr": "Démarrages de plugins mesurés",
+        "tr": "Ölçülen eklenti başlangıçları",
+        "ru": "Измеренные запуски плагинов"
+    },
+    "Startup diagnostics": {
+        "es": "Diagnóstico de arranque",
+        "fr": "Diagnostic du démarrage",
+        "tr": "Başlangıç tanılaması",
+        "ru": "Диагностика запуска"
+    },
+    "Timing starts when DragonCord code runs, not when Android opens the app. Startup phases can overlap.": {
+        "es": "La medición empieza al ejecutarse el código de DragonCord, no al abrir Android la app. Las fases pueden solaparse.",
+        "fr": "La mesure commence à l’exécution du code DragonCord, pas à l’ouverture de l’application par Android. Les phases peuvent se chevaucher.",
+        "tr": "Ölçüm Android uygulamayı açtığında değil, DragonCord kodu çalıştığında başlar. Başlangıç aşamaları çakışabilir.",
+        "ru": "Измерение начинается при выполнении кода DragonCord, а не при открытии приложения Android. Этапы запуска могут перекрываться."
+    },
+    "Last control center page module": {
+        "es": "Último módulo del centro de control",
+        "fr": "Dernier module du centre de contrôle",
+        "tr": "Son kontrol merkezi sayfa modülü",
+        "ru": "Последний модуль центра управления"
+    },
+    "Refresh diagnostics": {
+        "es": "Actualizar diagnóstico",
+        "fr": "Actualiser le diagnostic",
+        "tr": "Tanılamayı yenile",
+        "ru": "Обновить диагностику"
+    },
+    "Startup phases": {
+        "es": "Fases de arranque",
+        "fr": "Phases de démarrage",
+        "tr": "Başlangıç aşamaları",
+        "ru": "Этапы запуска"
+    },
+    "No startup phases recorded.": {
+        "es": "No se han registrado fases de inicio.",
+        "fr": "Aucune phase de démarrage enregistrée.",
+        "tr": "Başlangıç aşaması kaydedilmedi.",
+        "ru": "Этапы запуска не записаны."
+    },
+    "Slowest measured plugin starts": {
+        "es": "Inicios de plugins más lentos medidos",
+        "fr": "Démarrages de plugins mesurés les plus lents",
+        "tr": "Ölçülen en yavaş eklenti başlangıçları",
+        "ru": "Самые медленные измеренные запуски плагинов"
+    },
+    "No plugin timings recorded.": {
+        "es": "No se han registrado tiempos de plugins.",
+        "fr": "Aucune durée de plugin enregistrée.",
+        "tr": "Eklenti süreleri kaydedilmedi.",
+        "ru": "Время запуска плагинов не записано."
+    },
+    "Device performance": {
+        "es": "Rendimiento del dispositivo",
+        "fr": "Performances de l’appareil",
+        "tr": "Cihaz performansı",
+        "ru": "Производительность устройства"
+    },
+    "Cold app launch, RAM, CPU and FPS are not measured by this bundle.": {
+        "es": "Este bundle no mide el arranque en frío de la app, RAM, CPU ni FPS.",
+        "fr": "Ce bundle ne mesure pas le démarrage à froid de l’application, la RAM, le CPU ni les FPS.",
+        "tr": "Bu paket uygulamanın soğuk başlangıcını, RAM, CPU veya FPS değerlerini ölçmez.",
+        "ru": "Этот пакет не измеряет холодный запуск приложения, ОЗУ, ЦП или FPS."
+    },
+    "Use a device profiler for these metrics. This page does not run a background poller.": {
+        "es": "Usa un perfilador del dispositivo para esas métricas. Esta página no realiza consultas en segundo plano.",
+        "fr": "Utilisez un profileur de l’appareil pour ces mesures. Cette page ne lance pas de suivi en arrière-plan.",
+        "tr": "Bu değerler için cihaz profil aracı kullanın. Bu sayfa arka planda sürekli sorgu çalıştırmaz.",
+        "ru": "Используйте профилировщик устройства для этих метрик. Эта страница не выполняет опрос в фоне."
+    },
+    "DragonCord panel animations": {
+        "es": "Animaciones de los paneles de DragonCord",
+        "fr": "Animations des panneaux DragonCord",
+        "tr": "DragonCord panel animasyonları",
+        "ru": "Анимации панелей DragonCord"
+    },
+    "The system Reduce Motion setting always takes priority.": {
+        "es": "El ajuste del sistema Reducir movimiento siempre tiene prioridad.",
+        "fr": "Le réglage système de réduction des animations est toujours prioritaire.",
+        "tr": "Sistemin Hareketi Azalt ayarı her zaman önceliklidir.",
+        "ru": "Системная настройка уменьшения движения всегда имеет приоритет."
+    },
+    "DragonCord's own colors: night blue and ice, with the dragon emblem in the chat.": {
+        "es": "Los colores propios de DragonCord: azul noche y hielo, con el emblema del dragón en el chat.",
+        "fr": "Les couleurs de DragonCord : bleu nuit et glace, avec l’emblème du dragon dans le chat.",
+        "tr": "DragonCord'un kendi renkleri: sohbette ejderha amblemiyle gece mavisi ve buz.",
+        "ru": "Фирменные цвета DragonCord: ночной синий и лёд, с эмблемой дракона в чате."
+    },
+    "Electric blue on midnight black, without a wallpaper for a clean, lightweight interface.": {
+        "es": "Azul eléctrico sobre negro medianoche, sin fondo de pantalla para una interfaz limpia y ligera.",
+        "fr": "Bleu électrique sur noir de minuit, sans fond d’écran pour une interface sobre et légère.",
+        "tr": "Sade ve hafif bir arayüz için duvar kâğıdı olmadan gece siyahı üzerinde elektrik mavisi.",
+        "ru": "Электрический синий на полуночном чёрном фоне, без обоев для минималистичного и лёгкого интерфейса."
+    },
+    "Near-black surfaces with icy blue highlights.": {
+        "es": "Superficies casi negras con detalles azul hielo.",
+        "fr": "Surfaces presque noires avec des accents bleu glacier.",
+        "tr": "Buz mavisi vurgularla neredeyse siyah yüzeyler.",
+        "ru": "Почти чёрные поверхности с ледяными синими акцентами."
     }
 }

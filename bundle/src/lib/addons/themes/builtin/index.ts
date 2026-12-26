@@ -3,7 +3,7 @@
  * Copyright (c) 2026 rootpoi and contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * The themes that come with DragonCord: its own, in the colors of the logo with the sleeping panda in the chat, and the
+ * The themes that come with DragonCord: its own, in the colors of the logo with the dragon emblem in the chat, and the
  * presets of DragonCord PC's Theme Studio. Each is an accent and a background, from which Discord's color scales are made
  * again, as Theme Studio does: its grays (NEUTRAL_*, and PRIMARY_* that older screens use) step from the background to a
  * white of the same hue, and its brand colors (BRAND_*, BLURPLE_*) from the accent. Every screen then takes the theme's
@@ -48,7 +48,7 @@ const PRESETS: Preset[] = [
     {
         key: "dragoncord",
         name: "DragonCord",
-        description: tx("DragonCord's own colors: night blue and ice, with the sleeping panda from the logo in the chat."),
+        description: tx("DragonCord's own colors: night blue and ice, with the dragon emblem in the chat."),
         accent: "#3d74e0",
         light: "#9ccbff",
         background: "#10182a",

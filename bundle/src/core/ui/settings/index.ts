@@ -42,6 +42,12 @@ export default function initSettings() {
                 usePredicate: () => isFontSupported()
             },
             {
+                key: "DRAGONCORD_BOOST",
+                title: () => "DragonBoost",
+                icon: findAssetId("CircleInformationIcon-primary"),
+                render: () => import("@core/ui/settings/pages/DragonBoost")
+            },
+            {
                 key: "DRAGONCORD_SECURITY",
                 title: () => t("Security"),
                 icon: findAssetId("ShieldIcon"),
