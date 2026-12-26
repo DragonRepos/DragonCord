@@ -10,6 +10,7 @@ const metroRequire = (id: string | number) => window.__r(+id);
 
 // eslint-disable-next-line func-call-spacing
 const moduleSubscriptions = new Map<number, Set<() => void>>();
+const pathSubscriptions = new Map<string, Set<(exports: any) => void>>();
 const blacklistedIds = new Set<number>();
 const noopHandler = () => undefined;
 const functionToString = Function.prototype.toString;
@@ -157,6 +158,9 @@ function onModuleRequire(moduleExports: any, id: Metro.ModuleID) {
         });
     }
 
+    const path = metroModules[id]?.__filePath;
+    if (pathSubscriptions.size && path) notifyPath(path, moduleExports);
+
     const subs = moduleSubscriptions.get(Number(id));
     if (subs) {
         // Inside the module's require: a subscriber that throws must not fail the module for Discord
@@ -169,6 +173,44 @@ function onModuleRequire(moduleExports: any, id: Metro.ModuleID) {
         });
         moduleSubscriptions.delete(Number(id));
     }
+}
+
+/** Observe compatible modules only after Discord loads them, without initializing anything itself. */
+export function watchModulePaths(subscriptions: Record<string, (exports: any) => void>): () => void {
+    const entries = Object.entries(subscriptions);
+    for (const [path, listener] of entries) {
+        const active = pathSubscriptions.get(path) ?? new Set();
+        active.add(listener);
+        pathSubscriptions.set(path, active);
+    }
+    for (const id in metroModules) {
+        const module = metroModules[id];
+        const path = module?.__filePath;
+        if (path && module.isInitialized && !module.hasError && Object.prototype.hasOwnProperty.call(subscriptions, path)) {
+            callPathListener(subscriptions[path], module.publicModule.exports);
+        }
+    }
+    return () => {
+        for (const [path, listener] of entries) {
+            const active = pathSubscriptions.get(path);
+            active?.delete(listener);
+            if (!active?.size) pathSubscriptions.delete(path);
+        }
+    };
+}
+
+function callPathListener(listener: (exports: any) => void, exports: any) {
+    try {
+        listener(exports);
+    } catch (e) {
+        console.warn("[DragonCord] optional module path listener could not attach", e);
+    }
+}
+
+function notifyPath(path: string, exports: any) {
+    const listeners = pathSubscriptions.get(path);
+    if (!listeners) return;
+    for (const listener of listeners) callPathListener(listener, exports);
 }
 
 export function getImportingModuleId() {

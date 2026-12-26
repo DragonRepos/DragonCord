@@ -3,12 +3,13 @@ import { awaitStorage, createFileBackend, createMMKVBackend, createStorage, wrap
 import { writeFile } from "@lib/api/native/fs";
 import { getStoredTheme, getThemeFilePath, isPyonLoader, isThemeSupported } from "@lib/api/native/loader";
 import { awaitStorage as newAwaitStorage } from "@lib/api/storage";
+import type { GenesisPreferences } from "@lib/ui/genesisStudio";
 import { isAddonUrl, requireAddonResponse } from "@lib/utils/addonUrl";
 import { MAX_SIZES, readText } from "@lib/utils/safeFetch";
 import { isSafeObject } from "@lib/utils/safeJson";
 import { Platform } from "react-native";
 
-import { builtinTheme, isBuiltinTheme } from "./builtin";
+import { builtinTheme, isBuiltinTheme, STUDIO_THEME_ID } from "./builtin";
 import initColors from "./colors";
 import { applyAndroidAlphaKeys, normalizeToHex } from "./colors/parser";
 import { colorsPref } from "./colors/preferences";
@@ -23,6 +24,9 @@ export interface VdThemeInfo {
 
 export const themes = wrapSync(createStorage<Record<string, VdThemeInfo>>(createMMKVBackend("VENDETTA_THEMES")));
 
+let selectionEpoch = 0;
+let nativeThemeWrite = Promise.resolve();
+
 /**
  * @internal
  */
@@ -31,7 +35,11 @@ export async function writeThemeToNative(theme: VdThemeInfo | {}) {
 
     // Save the current theme as current-theme.json. When supported by loader,
     // this json will be written to appropriate path and be used to theme the native side.
-    await createFileBackend(getThemeFilePath() || "theme.json").set(theme);
+    // The host can get two choices before its first native write completes. Keep the final on-disk choice in that order.
+    const backend = createFileBackend(getThemeFilePath() || "theme.json");
+    const write = nativeThemeWrite.then(() => backend.set(theme));
+    nativeThemeWrite = write.catch(() => { /* Keep subsequent choices writable after any failure. */ });
+    await write;
 }
 
 // Process data for some compatiblity with native side
@@ -140,21 +148,32 @@ export async function downloadTheme(url: string): Promise<VendettaThemeManifest>
 }
 
 export async function fetchTheme(url: string, selected = false) {
+    const started = selectionEpoch;
     // DragonCord's own themes are made from its code, never downloaded
-    const themeJSON = isBuiltinTheme(url) ? builtinTheme(url)! : await downloadTheme(url);
+    let studioAppearance: GenesisPreferences | undefined;
+    if (url === STUDIO_THEME_ID) {
+        const { settings } = await import("@lib/api/settings");
+        await awaitStorage(settings);
+        studioAppearance = settings.genesis;
+    }
+    const themeJSON = isBuiltinTheme(url) ? builtinTheme(url, studioAppearance)! : await downloadTheme(url);
     const data = processData(themeJSON);
 
-    themes[url] = {
-        id: url,
-        selected: selected,
-        data,
-    };
+    // A selected theme can finish refreshing after the person has chosen a different one. Cache it without switching
+    // back, and never replace the manifest of a more recently selected copy of the same theme.
+    const selectionChanged = started !== selectionEpoch;
+    if (selectionChanged && themes[url]?.selected) return;
+    const apply = selected && !selectionChanged;
+    themes[url] = { id: url, selected: apply, data };
+    if (apply) for (const id of Object.keys(themes)) {
+        if (id !== url && themes[id].selected) themes[id].selected = false;
+    }
 
     // As on most starts, the colors the app started with are these already: applying them again would only redraw
     // every screen for nothing
-    if (selected && !isApplied(url, data)) {
-        writeThemeToNative(themes[url]);
+    if (apply && !isApplied(url, data)) {
         updateBunnyColor(themes[url].data, { update: true });
+        await writeThemeToNative(themes[url]);
     }
 }
 
@@ -183,6 +202,7 @@ export async function installTheme(url: string) {
 }
 
 export function selectTheme(theme: VdThemeInfo | null, write = true) {
+    selectionEpoch++;
     if (theme) theme.selected = true;
     Object.keys(themes).forEach(
         k => themes[k].selected = themes[k].id === theme?.id
@@ -197,6 +217,58 @@ export function selectTheme(theme: VdThemeInfo | null, write = true) {
     }
 }
 
+/** Select Studio colors in the same resolver and loader file as every other theme. Never apply during preview. */
+export async function applyStudioTheme(appearance: GenesisPreferences) {
+    const { settings } = await import("@lib/api/settings");
+    await awaitStorage(settings, themes);
+    if (!isThemeSupported() || settings.safeMode?.enabled) throw new Error("Studio host theme unavailable");
+    const data = processData(builtinTheme(STUDIO_THEME_ID, appearance)!);
+    const previous = getCurrentTheme();
+    if (previous?.id === STUDIO_THEME_ID && sameJson(previous.data, data)) return;
+
+    const previousStudio = themes[STUDIO_THEME_ID];
+    themes[STUDIO_THEME_ID] = { id: STUDIO_THEME_ID, selected: false, data };
+    const transition = selectionEpoch + 1;
+    try {
+        await selectTheme(themes[STUDIO_THEME_ID]);
+        if (selectionEpoch === transition && previous?.id !== STUDIO_THEME_ID) {
+            if (previous) settings.genesisPreviousTheme = previous.id;
+            else delete settings.genesisPreviousTheme;
+        }
+    } catch (error) {
+        // If a later choice won, it is not ours to undo.
+        if (selectionEpoch === transition) {
+            if (previousStudio) themes[STUDIO_THEME_ID] = previousStudio;
+            else delete themes[STUDIO_THEME_ID];
+            try { await selectTheme(previous); }
+            catch (restoreError) { console.error("[DragonCord] Couldn't restore the previous theme", restoreError); }
+        }
+        throw error;
+    }
+}
+
+export async function restoreThemeBeforeStudio(): Promise<void> {
+    const { settings } = await import("@lib/api/settings");
+    await awaitStorage(settings, themes);
+    const studio = getCurrentTheme();
+    if (studio?.id !== STUDIO_THEME_ID || settings.safeMode?.enabled) return;
+    const id = settings.genesisPreviousTheme;
+    const previous = typeof id === "string" && id !== STUDIO_THEME_ID && Object.prototype.hasOwnProperty.call(themes, id)
+        ? themes[id]
+        : null;
+    const transition = selectionEpoch + 1;
+    try {
+        await selectTheme(previous);
+        if (selectionEpoch === transition) delete settings.genesisPreviousTheme;
+    } catch (error) {
+        if (selectionEpoch === transition) {
+            try { await selectTheme(studio); }
+            catch (restoreError) { console.error("[DragonCord] Couldn't restore the Studio theme", restoreError); }
+        }
+        throw error;
+    }
+}
+
 export async function removeTheme(id: string) {
     const theme = themes[id];
     if (theme.selected) await selectTheme(null);
@@ -207,7 +279,8 @@ export async function removeTheme(id: string) {
 
 export async function updateThemes() {
     await awaitStorage(themes);
-    const currentTheme = getThemeFromLoader();
+    // The loader provides the starting selection, not the live selection after a person changes it in the app.
+    const currentTheme = selectionEpoch === 0 ? getThemeFromLoader() : getCurrentTheme();
     await Promise.allSettled(Object.keys(themes).map(id => fetchTheme(id, currentTheme?.id === id)));
 }
 

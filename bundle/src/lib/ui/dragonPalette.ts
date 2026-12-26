@@ -38,7 +38,7 @@ const surfaceAliases: Record<BlueprintSurface, string[]> = {
     border: ["BORDER_SUBTLE"],
 };
 
-export function dragonSemanticSurfaces(grays: Record<number, string>): Record<string, string[]> {
+export function dragonSemanticSurfaces(grays: Record<number, string>, border: string = dragonColors.border): Record<string, string[]> {
     const surfaces: Record<BlueprintSurface, [string, string]> = {
         base: [grays[86], grays[2]],
         panel: [grays[79], grays[4]],
@@ -47,7 +47,7 @@ export function dragonSemanticSurfaces(grays: Record<number, string>): Record<st
         overlay: [grays[73], grays[1]],
         input: [grays[82], grays[2]],
         selected: [grays[71], grays[5]],
-        border: [dragonColors.border, grays[35]],
+        border: [border, grays[35]],
     };
     return Object.fromEntries((Object.keys(surfaceAliases) as BlueprintSurface[]).flatMap(role =>
         surfaceAliases[role].map(name => [name, [...surfaces[role]]])

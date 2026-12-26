@@ -15,13 +15,16 @@
 
 import { tx } from "@core/i18n";
 import { dragonColors, dragonSemanticSurfaces, dragonThemeGrays } from "@lib/ui/dragonPalette";
+import { genesisContrastOn, makeGenesisPalette, normalizeGenesisPreferences } from "@lib/ui/genesisStudio";
 
 import type { VendettaThemeManifest } from "../colors/types";
 import wallpaper from "./dragoncord-wallpaper.png";
-import { contrast, mix, ramp, readable, shift } from "./palette";
+import { contrast, mix, ramp, readable, shift, toOklab } from "./palette";
 
 /** A built-in theme's ID: never a link, so it can't be mistaken for a theme to download */
 export const BUILTIN_THEME_PREFIX = "dragoncord:theme/";
+/** Dynamic: never a download, and listed in its editor rather than with the static presets. */
+export const STUDIO_THEME_ID = `${BUILTIN_THEME_PREFIX}studio`;
 
 interface Preset {
     key: string;
@@ -144,13 +147,72 @@ export const builtinThemeId = (key: string) => `${BUILTIN_THEME_PREFIX}${key}`;
 
 /** Whether an ID is one of DragonCord's own themes */
 export const isBuiltinTheme = (id: unknown): id is string =>
-    typeof id === "string" && id.startsWith(BUILTIN_THEME_PREFIX) && PRESETS.some(p => builtinThemeId(p.key) === id);
+    typeof id === "string" && id.startsWith(BUILTIN_THEME_PREFIX) && (id === STUDIO_THEME_ID || PRESETS.some(p => builtinThemeId(p.key) === id));
 
 /** DragonCord's own themes, as theme IDs with their English names and descriptions */
 export const builtinThemes = () => PRESETS.map(p => ({ id: builtinThemeId(p.key), name: p.name, description: p.description, accent: p.accent, background: p.background }));
 
 /** A built-in theme's manifest, or null for an ID that isn't one */
-export function builtinTheme(id: string): VendettaThemeManifest | null {
+export function builtinTheme(id: string, studioAppearance?: unknown): VendettaThemeManifest | null {
+    if (id === STUDIO_THEME_ID) return studioTheme(studioAppearance);
     const preset = PRESETS.find(p => builtinThemeId(p.key) === id);
     return preset ? makeTheme(preset) : null;
+}
+
+/** Studio is an optional theme through the existing color resolver, not an override of host layouts. */
+function studioTheme(value: unknown): VendettaThemeManifest {
+    const appearance = normalizeGenesisPreferences(value);
+    const p = makeGenesisPalette(appearance, "android");
+    // Together with the normal ramp these anchors maintain separate chat/card/input/overlay depths.
+    // The host can flatten its panels against our background, while owned surfaces use actual alpha.
+    const hostSurface = (color: string) => mix(p.background, color, appearance.panelOpacity);
+    const grays: Array<[number, string]> = [
+        [73, hostSurface(p.surfaceHigh)], [76, hostSurface(mix(p.surface, p.surfaceHigh, 0.45))],
+        [79, hostSurface(p.surface)], [82, hostSurface(mix(p.background, p.surface, 0.56))],
+        [86, p.background], [92, p.canvas],
+    ];
+    // Keep the preceding neutral anchors in brightness order even if the user's accent is near-black.
+    for (let i = grays.length - 3; i >= 0; i--) {
+        const [step, color] = grays[i];
+        const [, next] = grays[i + 1];
+        const delta = toOklab(next).L + 0.013 - toOklab(color).L;
+        if (delta > 0) grays[i] = [step, shift(color, delta)];
+    }
+    const paperAnchor = shift(mix(p.background, "#ffffff", 0.94), 0, 0.6);
+    const preceding = toOklab(mix(p.background, paperAnchor, 0.3)).L;
+    const space = Math.max(0, preceding - toOklab(grays[0][1]).L);
+    const interpolate = (part: number) => shift(grays[0][1], space * part, 0.9);
+    grays.unshift([55, interpolate(0.78)], [64, interpolate(0.48)], [71, interpolate(0.17)]);
+    const theme = makeTheme({
+        key: "studio", name: "DragonUI Studio",
+        description: tx("Your saved Studio colors on supported Discord surfaces."),
+        accent: p.accentStrong, light: p.accent, background: p.background,
+        grays, wallpaper: appearance.wallpaper,
+    });
+    const neutral = Object.fromEntries(NEUTRAL_STEPS.map(n => [n, theme.rawColors![`NEUTRAL_${n}`]]));
+    const surfaces = dragonSemanticSurfaces(neutral, p.border);
+    // These are semantic tokens, not layout hooks; unknown roles are ignored by the existing resolver.
+    const extraSurfaces = {
+        TYPING_INDICATOR_BG: surfaces.BG_BASE_PRIMARY,
+        CHAT_BORDER: surfaces.BORDER_SUBTLE,
+        CHANNELTEXTAREA_BACKGROUND: surfaces.CHAT_INPUT_BACKGROUND,
+        PROFILE_GRADIENT_SECTION_BOX: surfaces.CARD_BACKGROUND_DEFAULT,
+        VOICE_VIDEO_VIDEO_TILE_BACKGROUND: surfaces.BG_BASE_TERTIARY,
+    };
+    const surfaceRoles = [...Object.values(surfaces)].filter(colors => colors !== surfaces.BORDER_SUBTLE);
+    const bright = surfaceRoles.map(colors => colors[0]).reduce((a, b) => contrast("#000000", a) >= contrast("#000000", b) ? a : b);
+    const paper = surfaceRoles.map(colors => colors[1]).reduce((a, b) => contrast("#000000", a) <= contrast("#000000", b) ? a : b);
+    const onTheme = (minimum: number) => [genesisContrastOn(p.accent, bright, minimum), genesisContrastOn(p.accentStrong, paper, minimum)];
+    theme.semanticColors = {
+        ...theme.semanticColors,
+        ...surfaces,
+        ...extraSurfaces,
+        TEXT_LINK: onTheme(4.5),
+        TEXT_BRAND: onTheme(4.5),
+        ICON_BRAND: onTheme(4.5),
+        CONTROL_BRAND_FOREGROUND: onTheme(3),
+        CONTROL_BRAND_FOREGROUND_NEW: onTheme(3),
+        CONTROL_PRIMARY_TEXT_DEFAULT: [p.onAccent, p.onAccent],
+    };
+    return theme;
 }

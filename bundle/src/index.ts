@@ -53,6 +53,18 @@ export default async () => {
         u => u.forEach(f => f && lib.unload.push(f))
     );
 
+    if (!isSafeMode()) {
+        try {
+            // Recover without even importing Genesis if the boot guard put the app in Safe Mode.
+            const { initGenesis } = require("@core/ui/genesis") as typeof import("@core/ui/genesis");
+            const stopGenesis = step("genesis", initGenesis);
+            if (stopGenesis) lib.unload.push(stopGenesis);
+        } catch (e) {
+            // The extra visual shell must never keep Discord from starting.
+            logger.warn("Genesis interfaces could not be initialized", e);
+        }
+    }
+
     // Assign window object
     window.bunny = lib;
 

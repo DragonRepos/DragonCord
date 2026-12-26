@@ -1,6 +1,8 @@
 import { isSafeMode, toggleSafeMode } from "@core/debug/safeMode";
 import { t } from "@core/i18n";
 import { getTimings } from "@core/timings";
+import { showGenesis } from "@core/ui/genesis/DockHost";
+import { useGenesisPreferences } from "@core/ui/genesis/preferences";
 import { findAssetId } from "@lib/api/assets";
 import { isFontSupported, isThemeSupported } from "@lib/api/native/loader";
 import { openAlert } from "@lib/ui/alerts";
@@ -23,6 +25,7 @@ export default function DragonCenter({ navigation, version }: { navigation: Navi
     const { width, fontScale } = useWindowDimensions();
     const compact = twoColumns(width - 62, fontScale);
     const safe = isSafeMode();
+    const { enabled: genesis } = useGenesisPreferences();
     const alive = useRef(true);
     const opening = useRef(false);
     const [busy, setBusy] = useState(false);
@@ -78,7 +81,7 @@ export default function DragonCenter({ navigation, version }: { navigation: Navi
                     <View style={{ backgroundColor: c.panel, borderWidth: 1, borderRadius: 14, borderColor: c.borderSubtle, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 }}>
                         <DragonBrandMark size={60} />
                         <View style={{ flex: 1, gap: 4 }}>
-                            <Text style={{ color: c.accent, fontSize: 10, fontWeight: "700", letterSpacing: 0.8 }}>NEON EVOLUTION</Text>
+                            <Text style={{ color: c.accent, fontSize: 10, fontWeight: "700", letterSpacing: 0.8 }}>{genesis ? "GENESIS" : "NEON EVOLUTION"}</Text>
                             <Text accessibilityRole="header" style={{ fontSize: 25, fontWeight: "800", color: c.text }}>DragonCord</Text>
                             <Text style={{ color: c.muted, fontSize: 12, fontWeight: "600" }}>{t("Control center")}</Text>
                         </View>
@@ -102,6 +105,10 @@ export default function DragonCenter({ navigation, version }: { navigation: Navi
                 <DragonSurface>
                     <Text accessibilityRole="header" style={{ color: c.text, fontSize: 18, fontWeight: "700" }}>{t("Settings")}</Text>
                     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                        {genesis && <DragonAction compact={compact} icon={findAssetId("HomeIcon")} title="DragonHome" detail={t("Open DragonDock")}
+                            disabled={busy} onPress={() => { if (!showGenesis()) reportFailure(); }} />}
+                        <DragonAction compact={compact} icon={findAssetId("PaintPaletteIcon")} title="DragonUI Studio" detail={t("Personalize Genesis")}
+                            disabled={busy} onPress={() => void open("DragonUI Studio", () => import("../settings/pages/DragonStudio"))} />
                         <DragonAction compact={compact} icon={findAssetId("CircleInformationIcon-primary")} title="DragonBoost" detail={t("Startup diagnostics")} disabled={busy} onPress={() => void open("DragonBoost", () => import("../settings/pages/DragonBoost"))} />
                         <DragonAction compact={compact} icon={findAssetId("ShieldIcon")} title="DragonGuard" detail={t("Security")} disabled={busy} onPress={() => void open("DragonGuard", () => import("../settings/pages/Security"))} />
                         <DragonAction compact={compact} icon={findAssetId("PuzzlePieceIcon")} title="DragonStore" detail={t("Plugins")} disabled={busy} onPress={() => void open("DragonStore", () => import("../settings/pages/Plugins"))} />

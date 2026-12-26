@@ -1,5 +1,6 @@
 import { createFileBackend, createMMKVBackend, createStorage, wrapSync } from "@core/vendetta/storage";
 import { getLoaderConfigPath } from "@lib/api/native/loader";
+import type { GenesisPreferences } from "@lib/ui/genesisStudio";
 
 export interface Settings {
     debuggerUrl: string;
@@ -15,6 +16,10 @@ export interface Settings {
     enableEvalCommand?: boolean;
     /** Enables motion in DragonCord-owned panels; the OS reduce-motion setting always wins. */
     dragonMotion?: boolean;
+    /** DragonUI Studio writes normalized local appearance data only. */
+    genesis?: GenesisPreferences;
+    /** The installed theme to restore after leaving Studio. Never part of an appearance export. */
+    genesisPreviousTheme?: string;
     /** "auto" (or unset) follows Discord's language */
     language?: "auto" | import("@core/i18n").DragonCordLanguage;
 }

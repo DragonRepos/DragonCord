@@ -42,6 +42,12 @@ export default function initSettings() {
                 usePredicate: () => isFontSupported()
             },
             {
+                key: "DRAGONCORD_STUDIO",
+                title: () => "DragonUI Studio",
+                icon: findAssetId("PaintPaletteIcon"),
+                render: () => import("@core/ui/settings/pages/DragonStudio")
+            },
+            {
                 key: "DRAGONCORD_BOOST",
                 title: () => "DragonBoost",
                 icon: findAssetId("CircleInformationIcon-primary"),

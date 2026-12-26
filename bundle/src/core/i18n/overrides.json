@@ -14638,5 +14638,593 @@
         "fr": "Aperçu de la police indisponible",
         "tr": "Yazı tipi önizlemesi kullanılamıyor",
         "ru": "Предпросмотр шрифта недоступен"
+    },
+    "Accent": {
+        "es": "Acento",
+        "fr": "Accent",
+        "tr": "Vurgu rengi",
+        "ru": "Акцент"
+    },
+    "Always respects Reduce Motion on your device.": {
+        "es": "Respeta el ajuste de movimiento reducido del dispositivo.",
+        "fr": "Respecte toujours l’option Réduire les animations de votre appareil.",
+        "tr": "Cihazınızın Hareketi Azalt ayarına her zaman uyar.",
+        "ru": "Всегда учитывает настройку уменьшения движения на устройстве."
+    },
+    "Appearance copied. It only contains your design choices.": {
+        "es": "Apariencia copiada. Solo contiene tus preferencias de diseño.",
+        "fr": "Apparence copiée. Elle ne contient que vos choix de design.",
+        "tr": "Görünüm kopyalandı. Yalnızca tasarım tercihlerinizi içerir.",
+        "ru": "Оформление скопировано. В нём только ваши настройки дизайна."
+    },
+    "Apply colors across Discord": {
+        "es": "Aplicar colores a Discord",
+        "fr": "Appliquer les couleurs à Discord",
+        "tr": "Renkleri Discord genelinde uygula",
+        "ru": "Применить цвета во всём Discord"
+    },
+    "Background": {
+        "es": "Fondo",
+        "fr": "Arrière-plan",
+        "tr": "Arka plan",
+        "ru": "Фон"
+    },
+    "Border": {
+        "es": "Borde",
+        "fr": "Bordure",
+        "tr": "Kenarlık",
+        "ru": "Рамка"
+    },
+    "Bright backgrounds are toned down to keep text readable.": {
+        "es": "Los fondos claros se oscurecen para que el texto siga siendo legible.",
+        "fr": "Les fonds clairs sont assombris pour que le texte reste lisible.",
+        "tr": "Metnin okunabilir kalması için parlak arka planlar koyulaştırılır.",
+        "ru": "Яркие фоны затемняются для читаемости текста."
+    },
+    "Colors carry across supported Discord screens. Shapes, motion and typeface apply to Genesis surfaces.": {
+        "es": "Los colores se aplican en pantallas compatibles de Discord. Las formas, animaciones y tipografía se aplican a los paneles de Genesis.",
+        "fr": "Les couleurs s’appliquent aux écrans Discord compatibles. Les formes, les animations et la police s’appliquent aux surfaces Genesis.",
+        "tr": "Renkler desteklenen Discord ekranlarına, şekiller, hareket ve yazı tipi ise Genesis yüzeylerine uygulanır.",
+        "ru": "Цвета применяются на поддерживаемых экранах Discord. Формы, анимация и шрифт — на панелях Genesis."
+    },
+    "Compact": {
+        "es": "Compacta",
+        "fr": "Condensée",
+        "tr": "Kompakt",
+        "ru": "Узкий"
+    },
+    "Copy appearance": {
+        "es": "Copiar apariencia",
+        "fr": "Copier l’apparence",
+        "tr": "Görünümü kopyala",
+        "ru": "Скопировать оформление"
+    },
+    "Corner radius": {
+        "es": "Radio de las esquinas",
+        "fr": "Arrondi des angles",
+        "tr": "Köşe yarıçapı",
+        "ru": "Радиус скругления"
+    },
+    "Couldn't complete the Studio change. Try again.": {
+        "es": "No se pudo completar el cambio de Studio. Vuelve a intentarlo.",
+        "fr": "Impossible de terminer la modification dans Studio. Réessayez.",
+        "tr": "Studio değişikliği tamamlanamadı. Tekrar deneyin.",
+        "ru": "Не удалось внести изменение в Studio. Попробуйте снова."
+    },
+    "Decrease {name}": {
+        "es": "Reducir {name}",
+        "fr": "Diminuer : {name}",
+        "tr": "{name} değerini azalt",
+        "ru": "Уменьшить: {name}"
+    },
+    "Previous theme restored.": {
+        "es": "Tema anterior restaurado.",
+        "fr": "Thème précédent rétabli.",
+        "tr": "Önceki tema geri yüklendi.",
+        "ru": "Предыдущая тема восстановлена."
+    },
+    "Dragon emblem wallpaper": {
+        "es": "Fondo con el emblema del dragón",
+        "fr": "Fond à l’emblème du dragon",
+        "tr": "Ejderha amblemli duvar kâğıdı",
+        "ru": "Обои с эмблемой дракона"
+    },
+    "Genesis appearance saved.": {
+        "es": "Apariencia de Genesis guardada.",
+        "fr": "Apparence de Genesis enregistrée.",
+        "tr": "Genesis görünümü kaydedildi.",
+        "ru": "Оформление Genesis сохранено."
+    },
+    "Genesis stays accessible from DragonCord settings.": {
+        "es": "Genesis sigue disponible desde los ajustes de DragonCord.",
+        "fr": "Genesis reste accessible dans les réglages de DragonCord.",
+        "tr": "Genesis’e DragonCord ayarlarından erişebilirsiniz.",
+        "ru": "Genesis по-прежнему доступен в настройках DragonCord."
+    },
+    "Genesis surfaces": {
+        "es": "Paneles de Genesis",
+        "fr": "Surfaces Genesis",
+        "tr": "Genesis yüzeyleri",
+        "ru": "Панели Genesis"
+    },
+    "Genesis typeface": {
+        "es": "Tipografía de Genesis",
+        "fr": "Police de Genesis",
+        "tr": "Genesis yazı tipi",
+        "ru": "Шрифт Genesis"
+    },
+    "Glass and typography": {
+        "es": "Cristal y tipografía",
+        "fr": "Effet verre et typographie",
+        "tr": "Cam efekti ve tipografi",
+        "ru": "Стекло и типографика"
+    },
+    "Import appearance": {
+        "es": "Importar apariencia",
+        "fr": "Importer l’apparence",
+        "tr": "Görünümü içe aktar",
+        "ru": "Импортировать оформление"
+    },
+    "Imported into preview. Save to use it.": {
+        "es": "Importado en la vista previa. Guarda para usarlo.",
+        "fr": "Importé dans l’aperçu. Enregistrez pour l’utiliser.",
+        "tr": "Önizlemeye aktarıldı. Kullanmak için kaydedin.",
+        "ru": "Импортировано в предпросмотр. Сохраните, чтобы применить."
+    },
+    "Increase {name}": {
+        "es": "Aumentar {name}",
+        "fr": "Augmenter : {name}",
+        "tr": "{name} değerini artır",
+        "ru": "Увеличить: {name}"
+    },
+    "Live preview": {
+        "es": "Vista previa en directo",
+        "fr": "Aperçu en direct",
+        "tr": "Canlı önizleme",
+        "ru": "Предпросмотр"
+    },
+    "Load preview": {
+        "es": "Cargar vista previa",
+        "fr": "Charger l’aperçu",
+        "tr": "Önizlemeyi yükle",
+        "ru": "Загрузить предпросмотр"
+    },
+    "Looks like home.": {
+        "es": "Ya se siente como en casa.",
+        "fr": "On se sent chez soi.",
+        "tr": "Artık ev gibi.",
+        "ru": "Как дома."
+    },
+    "Make Genesis yours. Preview each change before applying it.": {
+        "es": "Haz tuyo Genesis. Mira cada cambio antes de aplicarlo.",
+        "fr": "Personnalisez Genesis. Prévisualisez chaque modification avant de l’appliquer.",
+        "tr": "Genesis’i kendinize göre şekillendirin. Her değişikliği uygulamadan önce görün.",
+        "ru": "Настройте Genesis под себя. Просматривайте изменения перед применением."
+    },
+    "Motion": {
+        "es": "Animaciones",
+        "fr": "Animations",
+        "tr": "Hareket",
+        "ru": "Анимация"
+    },
+    "Motion and recovery": {
+        "es": "Animaciones y recuperación",
+        "fr": "Animations et récupération",
+        "tr": "Hareket ve kurtarma",
+        "ru": "Анимация и восстановление"
+    },
+    "Open Fonts for all of Discord": {
+        "es": "Abrir Fuentes para todo Discord",
+        "fr": "Ouvrir les polices pour tout Discord",
+        "tr": "Discord genelinde yazı tiplerini aç",
+        "ru": "Открыть шрифты для всего Discord"
+    },
+    "Palette": {
+        "es": "Paleta",
+        "fr": "Palette",
+        "tr": "Palet",
+        "ru": "Палитра"
+    },
+    "Panel opacity": {
+        "es": "Opacidad de los paneles",
+        "fr": "Opacité des panneaux",
+        "tr": "Panel opaklığı",
+        "ru": "Непрозрачность панелей"
+    },
+    "Paste a valid Studio appearance export.": {
+        "es": "Pega una apariencia válida exportada desde Studio.",
+        "fr": "Collez une apparence valide exportée depuis Studio.",
+        "tr": "Studio’dan dışa aktarılmış geçerli bir görünüm yapıştırın.",
+        "ru": "Вставьте корректные данные оформления, экспортированные из Studio."
+    },
+    "Paste your appearance here": {
+        "es": "Pega tu apariencia aquí",
+        "fr": "Collez votre apparence ici",
+        "tr": "Görünümünüzü buraya yapıştırın",
+        "ru": "Вставьте сюда своё оформление"
+    },
+    "Profile particles": {
+        "es": "Partículas del perfil",
+        "fr": "Particules du profil",
+        "tr": "Profil parçacıkları",
+        "ru": "Частицы профиля"
+    },
+    "Replay motion": {
+        "es": "Repetir animación",
+        "fr": "Rejouer l’animation",
+        "tr": "Animasyonu yeniden oynat",
+        "ru": "Повторить анимацию"
+    },
+    "Reset preview": {
+        "es": "Restablecer vista previa",
+        "fr": "Réinitialiser l’aperçu",
+        "tr": "Önizlemeyi sıfırla",
+        "ru": "Сбросить предпросмотр"
+    },
+    "Restore previous theme": {
+        "es": "Restaurar el tema anterior",
+        "fr": "Rétablir le thème précédent",
+        "tr": "Önceki temayı geri yükle",
+        "ru": "Восстановить предыдущую тему"
+    },
+    "Safe Mode pauses Genesis and the host theme.": {
+        "es": "El modo seguro pausa Genesis y el tema de Discord.",
+        "fr": "Le mode sans échec désactive Genesis et le thème de Discord.",
+        "tr": "Güvenli Mod, Genesis’i ve Discord temasını duraklatır.",
+        "ru": "Безопасный режим приостанавливает Genesis и тему Discord."
+    },
+    "Save Genesis appearance": {
+        "es": "Guardar apariencia de Genesis",
+        "fr": "Enregistrer l’apparence de Genesis",
+        "tr": "Genesis görünümünü kaydet",
+        "ru": "Сохранить оформление Genesis"
+    },
+    "Save and share": {
+        "es": "Guardar y compartir",
+        "fr": "Enregistrer et partager",
+        "tr": "Kaydet ve paylaş",
+        "ru": "Сохранить и поделиться"
+    },
+    "Saved": {
+        "es": "Guardado",
+        "fr": "Enregistré",
+        "tr": "Kaydedildi",
+        "ru": "Сохранено"
+    },
+    "Studio appearance JSON": {
+        "es": "JSON de apariencia de Studio",
+        "fr": "JSON d’apparence Studio",
+        "tr": "Studio görünüm JSON’u",
+        "ru": "JSON оформления Studio"
+    },
+    "Studio colors applied to supported Discord screens.": {
+        "es": "Colores de Studio aplicados a las pantallas compatibles de Discord.",
+        "fr": "Couleurs Studio appliquées aux écrans Discord compatibles.",
+        "tr": "Studio renkleri, desteklenen Discord ekranlarına uygulandı.",
+        "ru": "Цвета Studio применены на поддерживаемых экранах Discord."
+    },
+    "Studio host theme active": {
+        "es": "Tema Studio activo en Discord",
+        "fr": "Thème Studio actif dans Discord",
+        "tr": "Discord’da Studio teması etkin",
+        "ru": "Тема Studio активна в Discord"
+    },
+    "System": {
+        "es": "Del sistema",
+        "fr": "Système",
+        "tr": "Sistem",
+        "ru": "Системный"
+    },
+    "This is how your new DragonCord looks.": {
+        "es": "Así se ve tu nuevo DragonCord.",
+        "fr": "Voici à quoi ressemble votre nouveau DragonCord.",
+        "tr": "Yeni DragonCord’unuz böyle görünüyor.",
+        "ru": "Так выглядит ваш новый DragonCord."
+    },
+    "Turn off Genesis layouts without changing your theme.": {
+        "es": "Desactiva los paneles de Genesis sin cambiar tu tema.",
+        "fr": "Désactivez les mises en page Genesis sans changer de thème.",
+        "tr": "Temanızı değiştirmeden Genesis düzenlerini kapatın.",
+        "ru": "Отключите интерфейс Genesis, не меняя тему."
+    },
+    "Unsaved": {
+        "es": "Sin guardar",
+        "fr": "Non enregistré",
+        "tr": "Kaydedilmedi",
+        "ru": "Не сохранено"
+    },
+    "Uses a built-in image, no download.": {
+        "es": "Usa una imagen integrada, sin descargas.",
+        "fr": "Utilise une image intégrée, sans téléchargement.",
+        "tr": "İndirme gerektirmeyen yerleşik bir görsel kullanır.",
+        "ru": "Использует встроенное изображение без скачивания."
+    },
+    "Your saved Studio colors on supported Discord surfaces.": {
+        "es": "Tus colores guardados de Studio en pantallas compatibles de Discord.",
+        "fr": "Vos couleurs Studio sur les écrans Discord compatibles.",
+        "tr": "Kayıtlı Studio renkleriniz desteklenen Discord yüzeylerinde.",
+        "ru": "Ваши сохранённые цвета Studio на поддерживаемых экранах Discord."
+    },
+    "Add a star to a server to pin it here.": {
+        "es": "Marca un servidor con una estrella para fijarlo aquí.",
+        "tr": "Bir sunucuyu burada sabitlemek için yıldızla.",
+        "ru": "Отметьте сервер звёздочкой, чтобы закрепить его здесь.",
+        "fr": "Ajoute une étoile à un serveur pour l’épingler ici."
+    },
+    "Add {name} to favorites": {
+        "es": "Añadir {name} a favoritos",
+        "tr": "{name} sunucusunu favorilere ekle",
+        "ru": "Добавить {name} в избранное",
+        "fr": "Ajouter {name} aux favoris"
+    },
+    "Attachments: {count}": {
+        "es": "Archivos adjuntos: {count}",
+        "tr": "Ekler: {count}",
+        "ru": "Вложения: {count}",
+        "fr": "Pièces jointes : {count}"
+    },
+    "Conversation": {
+        "es": "Conversación",
+        "tr": "Sohbet",
+        "ru": "Переписка",
+        "fr": "Conversation"
+    },
+    "Deafen": {
+        "es": "Desactivar audio",
+        "tr": "Sesi kapat",
+        "ru": "Выключить звук",
+        "fr": "Couper le son"
+    },
+    "Disconnect": {
+        "es": "Desconectar",
+        "tr": "Bağlantıyı kes",
+        "ru": "Отключиться",
+        "fr": "Se déconnecter"
+    },
+    "Favorite servers": {
+        "es": "Servidores favoritos",
+        "tr": "Favori sunucular",
+        "ru": "Избранные серверы",
+        "fr": "Serveurs favoris"
+    },
+    "Favorites only": {
+        "es": "Solo favoritos",
+        "tr": "Yalnızca favoriler",
+        "ru": "Только избранное",
+        "fr": "Favoris uniquement"
+    },
+    "Friends online": {
+        "es": "Amigos conectados",
+        "tr": "Çevrimiçi arkadaşlar",
+        "ru": "Друзья в сети",
+        "fr": "Amis en ligne"
+    },
+    "Home": {
+        "es": "Inicio",
+        "tr": "Ana sayfa",
+        "ru": "Главная",
+        "fr": "Accueil"
+    },
+    "Join a call or voice channel to see live participants and controls here.": {
+        "es": "Únete a una llamada o canal de voz para ver los participantes y los controles.",
+        "tr": "Katılımcıları ve kontrolleri burada görmek için bir aramaya veya ses kanalına katıl.",
+        "ru": "Подключитесь к звонку или голосовому каналу, чтобы увидеть участников и управление.",
+        "fr": "Rejoins un appel ou un salon vocal pour voir les participants et les commandes ici."
+    },
+    "Leave this voice call?": {
+        "es": "¿Quieres salir de esta llamada?",
+        "tr": "Bu sesli aramadan ayrılmak istiyor musun?",
+        "ru": "Выйти из голосового звонка?",
+        "fr": "Quitter cet appel vocal ?"
+    },
+    "Manage": {
+        "es": "Gestionar",
+        "tr": "Yönet",
+        "ru": "Управление",
+        "fr": "Gérer"
+    },
+    "Microphone muted": {
+        "es": "Micrófono silenciado",
+        "tr": "Mikrofon kapalı",
+        "ru": "Микрофон выключен",
+        "fr": "Micro coupé"
+    },
+    "Microphone on": {
+        "es": "Micrófono activado",
+        "tr": "Mikrofon açık",
+        "ru": "Микрофон включён",
+        "fr": "Micro activé"
+    },
+    "Mute microphone": {
+        "es": "Silenciar micrófono",
+        "tr": "Mikrofonu kapat",
+        "ru": "Выключить микрофон",
+        "fr": "Couper le micro"
+    },
+    "Muted": {
+        "es": "Silenciado",
+        "tr": "Sessizde",
+        "ru": "Без звука",
+        "fr": "Muet"
+    },
+    "No active voice call.": {
+        "es": "No hay ninguna llamada activa.",
+        "tr": "Etkin sesli arama yok.",
+        "ru": "Нет активного голосового звонка.",
+        "fr": "Aucun appel vocal en cours."
+    },
+    "No online friends are available right now.": {
+        "es": "Ahora mismo no hay amigos conectados.",
+        "tr": "Şu anda çevrimiçi arkadaş yok.",
+        "ru": "Сейчас нет друзей в сети.",
+        "fr": "Aucun ami en ligne pour le moment."
+    },
+    "No profile is available.": {
+        "es": "No hay ningún perfil disponible.",
+        "tr": "Profil bulunamadı.",
+        "ru": "Нет доступного профиля.",
+        "fr": "Aucun profil disponible."
+    },
+    "No servers found.": {
+        "es": "No se encontraron servidores.",
+        "tr": "Sunucu bulunamadı.",
+        "ru": "Серверы не найдены.",
+        "fr": "Aucun serveur trouvé."
+    },
+    "Offline": {
+        "es": "Desconectado",
+        "tr": "Çevrimdışı",
+        "ru": "Не в сети",
+        "fr": "Hors ligne"
+    },
+    "On-device preview of your current conversation. Open it to reply and use all chat controls.": {
+        "es": "Vista previa local de esta conversación. Ábrela para responder y usar todos los controles del chat.",
+        "tr": "Geçerli sohbetin cihazdaki önizlemesi. Yanıtlamak ve tüm sohbet kontrollerini kullanmak için sohbeti aç.",
+        "ru": "Предпросмотр текущей переписки на этом устройстве. Откройте её, чтобы отвечать и пользоваться всеми функциями чата.",
+        "fr": "Aperçu local de ta conversation actuelle. Ouvre-la pour répondre et accéder à toutes les commandes du chat."
+    },
+    "Open DragonDock": {
+        "es": "Abrir DragonDock",
+        "tr": "DragonDock’u aç",
+        "ru": "Открыть DragonDock",
+        "fr": "Ouvrir DragonDock"
+    },
+    "Open DragonDock from chat": {
+        "es": "Abrir DragonDock desde el chat",
+        "tr": "Sohbetten DragonDock’u aç",
+        "ru": "Открыть DragonDock из чата",
+        "fr": "Ouvrir DragonDock depuis le chat"
+    },
+    "Open a conversation first to see its recent messages here.": {
+        "es": "Primero abre una conversación para ver aquí sus mensajes recientes.",
+        "tr": "Son mesajları burada görmek için önce bir sohbet aç.",
+        "ru": "Сначала откройте переписку, чтобы увидеть здесь последние сообщения.",
+        "fr": "Ouvre d’abord une conversation pour voir ses derniers messages ici."
+    },
+    "Open conversation": {
+        "es": "Abrir conversación",
+        "tr": "Sohbeti aç",
+        "ru": "Открыть переписку",
+        "fr": "Ouvrir la conversation"
+    },
+    "Open full profile": {
+        "es": "Abrir perfil completo",
+        "tr": "Tam profili aç",
+        "ru": "Открыть полный профиль",
+        "fr": "Ouvrir le profil complet"
+    },
+    "Participants": {
+        "es": "Participantes",
+        "tr": "Katılımcılar",
+        "ru": "Участники",
+        "fr": "Participants"
+    },
+    "Personalize Genesis": {
+        "es": "Personalizar Genesis",
+        "tr": "Genesis’i kişiselleştir",
+        "ru": "Настроить Genesis",
+        "fr": "Personnaliser Genesis"
+    },
+    "Profile switcher": {
+        "es": "Cambiar de perfil",
+        "tr": "Profil seçici",
+        "ru": "Выбор профиля",
+        "fr": "Sélecteur de profils"
+    },
+    "Remove {name} from favorites": {
+        "es": "Quitar {name} de favoritos",
+        "tr": "{name} sunucusunu favorilerden kaldır",
+        "ru": "Убрать {name} из избранного",
+        "fr": "Retirer {name} des favoris"
+    },
+    "Reply with the original composer": {
+        "es": "Responder con el cuadro de escritura original",
+        "tr": "Özgün yazma kutusuyla yanıtla",
+        "ru": "Ответить в обычном поле ввода",
+        "fr": "Répondre avec la zone de saisie d’origine"
+    },
+    "Search servers": {
+        "es": "Buscar servidores",
+        "tr": "Sunucu ara",
+        "ru": "Поиск серверов",
+        "fr": "Rechercher des serveurs"
+    },
+    "Some controls are only available in the original call view.": {
+        "es": "Algunos controles solo están disponibles en la vista de llamada original.",
+        "tr": "Bazı kontroller yalnızca özgün arama ekranında kullanılabilir.",
+        "ru": "Некоторые кнопки доступны только в обычном режиме звонка.",
+        "fr": "Certaines commandes ne sont accessibles que dans la vue d’appel d’origine."
+    },
+    "Speaking": {
+        "es": "Hablando",
+        "tr": "Konuşuyor",
+        "ru": "Говорит",
+        "fr": "Parle"
+    },
+    "This action is unavailable on this version.": {
+        "es": "Esta acción no está disponible en esta versión.",
+        "tr": "Bu işlem bu sürümde kullanılamıyor.",
+        "ru": "Это действие недоступно в этой версии.",
+        "fr": "Cette action n’est pas disponible dans cette version."
+    },
+    "Turn hearing back on": {
+        "es": "Volver a activar el audio",
+        "tr": "Sesi yeniden aç",
+        "ru": "Снова включить звук",
+        "fr": "Rétablir le son"
+    },
+    "Typing: {names}": {
+        "es": "Escribiendo: {names}",
+        "tr": "Yazıyor: {names}",
+        "ru": "Пишут: {names}",
+        "fr": "En train d’écrire : {names}"
+    },
+    "Unmute microphone": {
+        "es": "Activar micrófono",
+        "tr": "Mikrofonu aç",
+        "ru": "Включить микрофон",
+        "fr": "Réactiver le micro"
+    },
+    "Voice connected": {
+        "es": "Voz conectada",
+        "tr": "Ses bağlantısı kuruldu",
+        "ru": "Голос подключён",
+        "fr": "Connecté au vocal"
+    },
+    "Voice controls": {
+        "es": "Controles de voz",
+        "tr": "Ses kontrolleri",
+        "ru": "Управление голосом",
+        "fr": "Commandes vocales"
+    },
+    "Welcome, {name}": {
+        "es": "Bienvenido, {name}",
+        "tr": "Hoş geldin, {name}",
+        "ru": "Добро пожаловать, {name}",
+        "fr": "Bienvenue, {name}"
+    },
+    "You": {
+        "es": "Tú",
+        "tr": "Sen",
+        "ru": "Вы",
+        "fr": "Toi"
+    },
+    "Your people, chats and favorite servers in one place.": {
+        "es": "Tus amigos, chats y servidores favoritos en un solo lugar.",
+        "tr": "Arkadaşların, sohbetlerin ve favori sunucuların bir arada.",
+        "ru": "Ваши друзья, чаты и избранные серверы в одном месте.",
+        "fr": "Tes amis, discussions et serveurs favoris au même endroit."
+    },
+    "Your profile": {
+        "es": "Tu perfil",
+        "tr": "Profilin",
+        "ru": "Ваш профиль",
+        "fr": "Ton profil"
+    },
+    "Your recent direct messages will appear here.": {
+        "es": "Aquí aparecerán tus mensajes directos recientes.",
+        "tr": "Son direkt mesajların burada görünür.",
+        "ru": "Здесь появятся ваши недавние личные сообщения.",
+        "fr": "Tes messages privés récents s’afficheront ici."
     }
 }
