@@ -14632,5 +14632,11 @@
         "fr": "Surfaces presque noires avec des accents bleu glacier.",
         "tr": "Buz mavisi vurgularla neredeyse siyah yüzeyler.",
         "ru": "Почти чёрные поверхности с ледяными синими акцентами."
+    },
+    "Font preview unavailable": {
+        "es": "Vista previa de fuente no disponible",
+        "fr": "Aperçu de la police indisponible",
+        "tr": "Yazı tipi önizlemesi kullanılamıyor",
+        "ru": "Предпросмотр шрифта недоступен"
     }
 }

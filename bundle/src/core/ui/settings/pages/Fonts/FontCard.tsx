@@ -5,67 +5,93 @@ import { useProxy } from "@core/vendetta/storage";
 import { FontDefinition, fonts, selectFont } from "@lib/addons/fonts";
 import { findAssetId } from "@lib/api/assets";
 import { BundleUpdaterManager } from "@lib/api/native/modules";
-import { createStyles, TextStyleSheet } from "@lib/ui/styles";
+import { TextStyleSheet } from "@lib/ui/styles";
+import { isAddonUrl } from "@lib/utils/addonUrl";
 import { lazyDestructure } from "@lib/utils/lazy";
 import { findByProps } from "@metro";
 import { NavigationNative, tokens } from "@metro/common";
 import { Button, Card, IconButton, Stack, Text } from "@metro/common/components";
-import { useMemo, useState } from "react";
-import { PixelRatio, View } from "react-native";
+import { useEffect, useState } from "react";
+import { PixelRatio, StyleSheet, Text as NativeText, useColorScheme, View } from "react-native";
 import { WebView } from "react-native-webview";
 
 import FontEditor from "./FontEditor";
+import { resolveFontPreview } from "./fontPreview";
 import previewHtml from "./preview.html";
 
 const { useToken } = lazyDestructure(() => findByProps("useToken"));
 
-const useStyles = createStyles({
+const styles = StyleSheet.create({
     full: {
         position: "absolute",
-        inset: 0,
+        top: 0,
+        left: 0,
         width: "100%",
         height: "100%"
-    }
+    },
+    placeholder: { justifyContent: "center", alignItems: "center", padding: 8, minHeight: 64 },
 });
 
-function FontPreview({ font }: { font: FontDefinition; }) {
-    const [loaded, setLoaded] = useState(false);
-    const styles = useStyles();
+const sample = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
 
-    const TEXT_DEFAULT = useToken(tokens.colors.TEXT_DEFAULT);
-    const { fontFamily: fontFamilyList, fontSize } = TextStyleSheet["text-md/medium"];
-    const fontFamily = fontFamilyList!.split(/,/g)[0];
+function PreviewMessage({ color, loading = false }: { color: string; loading?: boolean; }) {
+    return <View style={styles.placeholder}>
+        <NativeText style={{ color, textAlign: "center", fontSize: 14 }}>
+            {loading ? t("Loading...") : t("Font preview unavailable")}
+        </NativeText>
+    </View>;
+}
 
-    const props = useMemo(() => ({
-        family: font.main[fontFamily],
-        size: fontSize! * PixelRatio.getFontScale(),
-        color: TEXT_DEFAULT,
-        text:
-            "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
-    }), [font.main, fontFamily, fontSize, TEXT_DEFAULT]);
+function FontPreviewWebView({ family, size, color }: { family: string; size: number; color: string; }) {
+    const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
 
+    useEffect(() => {
+        if (status !== "loading") return;
+        const timeout = setTimeout(() => setStatus("failed"), 10_000);
+        return () => clearTimeout(timeout);
+    }, [status]);
+
+    if (status === "failed") return <PreviewMessage color={color} />;
+
+    const props = { family, size, color, text: sample };
+    const html = previewHtml.replace("$$props", () => JSON.stringify(props).replace(/</g, "\\u003c"));
     return <View style={{ width: "100%", height: 64 }}>
         <WebView
-            onMessage={() => setLoaded(true)}
-            source={{
-                // As a function, so "$" patterns in a font's link aren't replaced as well, and with "<" escaped, so a
-                // link with "</script>" in it can't end the script
-                html: previewHtml.replace("$$props", () => JSON.stringify(props).replace(/</g, "\\u003c"))
+            onMessage={event => {
+                if (event.nativeEvent.data === "loaded") setStatus("ready");
+                if (event.nativeEvent.data === "failed") setStatus("failed");
             }}
+            onError={() => setStatus("failed")}
+            onHttpError={() => setStatus("failed")}
+            source={{ html }}
             javaScriptEnabled
             scrollEnabled={false}
             overScrollMode="never"
             showsHorizontalScrollIndicator={false}
             showsVerticalScrollIndicator={false}
             pointerEvents="none"
-            style={[styles.full, { backgroundColor: "transparent", opacity: Number(loaded) }]}
+            style={[styles.full, { backgroundColor: "transparent", opacity: Number(status === "ready") }]}
         />
-        {!loaded && <View style={[styles.full, { justifyContent: "center", alignItems: "center" }]}>
-            <Text color="text-muted" variant="heading-lg/semibold">
-                {t("Loading...")}
-            </Text>
-        </View>}
+        {status === "loading" && <PreviewMessage color={color} loading />}
     </View>;
+}
+
+function FontPreview({ font }: { font: FontDefinition; }) {
+    const resolvedColor = useToken(tokens.colors.TEXT_DEFAULT);
+    const scheme = useColorScheme();
+    const color = typeof resolvedColor === "string" ? resolvedColor : scheme === "light" ? "#202124" : "#F3F6FB";
+    const { family, size } = resolveFontPreview(
+        font.main,
+        () => StyleSheet.flatten(TextStyleSheet["text-md/medium"]),
+        PixelRatio.getFontScale(),
+        isAddonUrl
+    );
+
+    // A missing face is not an error with the font itself: the card remains usable to apply/remove it.
+    if (!family) return <PreviewMessage color={color} />;
+
+    // Reset so loading an edited/replaced face cannot inherit the last WebView's ready state.
+    return <FontPreviewWebView key={JSON.stringify([family, size, color])} family={family} size={size} color={color} />;
 }
 
 export default function FontCard({ item: font }: CardWrapper<FontDefinition>) {

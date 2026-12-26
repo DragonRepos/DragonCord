@@ -3,7 +3,7 @@
 <script>
     const props = $$props;
 
-    new FontFace("Preview", `url(${props.family})`).load().then((font) => {
+    Promise.resolve().then(() => new FontFace("Preview", `url(${JSON.stringify(props.family)})`).load()).then((font) => {
         document.fonts.add(font);
 
         const p = document.createElement("p");
@@ -13,6 +13,6 @@
         p.style.color = props.color;
 
         document.body.appendChild(p);
-        ReactNativeWebView.postMessage(true);
-    });
+        ReactNativeWebView.postMessage("loaded");
+    }).catch(() => ReactNativeWebView.postMessage("failed"));
 </script>
