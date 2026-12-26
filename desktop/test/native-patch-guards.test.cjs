@@ -30,7 +30,7 @@ function asar({ name = "discord", main = "bundle.js", unpacked = false } = {}) {
   return Buffer.concat([header, meta, mainBytes]);
 }
 async function fixture(t, options = {}) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "dragoncord-native-unit-"));
+  const root = await fs.mkdtemp(path.join(await fs.realpath(os.tmpdir()), "dragoncord-native-unit-"));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const channel = options.channel ?? "stable";
   const name = channel === "stable" ? "Discord" : "DiscordCanary";
