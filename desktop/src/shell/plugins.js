@@ -153,6 +153,9 @@
       setting.addEventListener("change", () => void call(api.pluginOption({ id: entry.id, value: setting.value })));
       row.append(setting);
     }
+    if (enabled && !state.safeMode && ["draft-list","remind-me","message-reminders","message-tags","custom-commands","status-presets","timezones"].some(id => entry.id === P(id))) {
+      row.append(button("Abrir organizador", () => void call(api.navigate("organizer")), "text-button"));
+    }
     node.append(row);
     return node;
   }

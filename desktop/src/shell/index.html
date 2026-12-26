@@ -6,6 +6,8 @@
   <title>DragonCord Genesis</title>
   <link rel="stylesheet" href="/app.css">
   <link rel="stylesheet" href="/plugins.css">
+  <link rel="stylesheet" href="/organizer.css">
+  <script src="/organizer.js" defer></script>
   <script src="/plugins.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
@@ -43,6 +45,7 @@
       <button class="dock-link" data-nav="studio" aria-label="Studio" aria-keyshortcuts="Alt+5" type="button"><svg aria-hidden="true"><use href="#i-studio"/></svg><span><b>Studio</b><small>DragonUI</small></span><i></i></button>
       <button class="dock-link" data-nav="plugins" aria-label="Plugins" aria-keyshortcuts="Alt+6" type="button"><svg aria-hidden="true"><use href="#i-plugin"/></svg><span><b>Plugins</b><small>DragonStore</small></span><i></i></button>
       <button class="dock-link" data-nav="system" aria-label="Centro" aria-keyshortcuts="Alt+7" type="button"><svg aria-hidden="true"><use href="#i-shield"/></svg><span><b>Centro</b><small>Configuración</small></span><i></i></button>
+      <button class="dock-link" data-nav="organizer" aria-label="Organizador" aria-keyshortcuts="Alt+8" type="button"><svg aria-hidden="true"><use href="#i-clock"/></svg><span><b>Organizador</b><small>Mis datos locales</small></span><i></i></button>
     </nav>
     <div class="dock-foot">
       <svg aria-hidden="true"><use href="#i-shield"/></svg>
@@ -323,6 +326,123 @@
       <p id="system-feedback" class="feedback" aria-live="polite"></p>
     </section>
 
+    <section id="organizer-panel" class="panel organizer-panel" aria-labelledby="organizer-heading" hidden>
+      <header class="store-heading">
+        <div><p class="eyebrow"><span class="signal" aria-hidden="true"></span> GENESIS / ORGANIZADOR</p>
+          <h1 id="organizer-heading">Tu espacio local</h1>
+          <p>Prepara, guarda y organiza tus ideas. Discord sigue gestionando los mensajes y tu cuenta.</p></div>
+        <button type="button" class="outline-button" data-nav="plugins">Gestionar plugins</button>
+      </header>
+      <div class="system-banner" id="organizer-safe-banner" hidden>Modo seguro: no se muestran datos del organizador ni se activan avisos. Tu archivo local se conserva.</div>
+      <div class="system-banner" id="organizer-blocked" hidden>El archivo local no se pudo recuperar. No se sobrescribirá.</div>
+      <div class="organizer-head">
+        <div><p class="eyebrow">ESPACIO PRIVADO DEL EQUIPO</p><p><strong id="organizer-due-count">0 avisos pendientes</strong> · <span id="organizer-active-count">0 plugins activos</span></p></div>
+        <p>Los avisos se muestran aquí mientras DragonCord esté abierto. Los vencidos aparecerán al volver; no se envían notificaciones ni mensajes a Discord.</p>
+      </div>
+      <div class="local-card" id="organizer-empty">
+        <h2>Activa tus herramientas</h2><p class="system-copy">Desde DragonStore activa DraftList, RemindMe, MessageReminders, MessageTags, CustomCommands, StatusPresets o Timezones para abrir sus secciones.</p>
+        <button type="button" class="primary-button" data-nav="plugins">Abrir DragonStore</button>
+      </div>
+      <div class="organizer-grid" id="organizer-grid">
+        <section class="local-card" id="draft-card" aria-labelledby="draft-heading" hidden>
+          <p class="eyebrow">01 / DRAFTLIST</p><h2 id="draft-heading">Borradores locales</h2>
+          <p class="system-copy">Uno por canal. Añade manualmente el enlace y tu texto; no se lee ni se toca el editor de Discord.</p>
+          <form id="draft-form" autocomplete="off">
+            <label for="draft-url">Enlace al canal<input id="draft-url" required maxlength="250" placeholder="https://discord.com/channels/…"></label>
+            <label for="draft-title">Título<input id="draft-title" required maxlength="64" placeholder="Mensaje para después"></label>
+            <label for="draft-text">Borrador<textarea id="draft-text" required rows="3" maxlength="4000" spellcheck="false"></textarea></label>
+            <div class="field-row"><button type="submit" class="primary-button" id="draft-save">Guardar borrador</button><button type="reset" class="outline-button">Vaciar campos</button></div>
+          </form>
+          <ul id="draft-list" class="organizer-list" aria-label="Borradores guardados"></ul>
+          <p id="draft-empty" class="empty-note">Todavía no hay borradores locales.</p>
+        </section>
+        <section class="local-card" id="reminder-card" aria-labelledby="reminder-heading" hidden>
+          <p class="eyebrow">02 / REMINDME</p><h2 id="reminder-heading">Recordatorios</h2>
+          <p class="system-copy">La hora usa el reloj local de tu PC. Máximo un año por aviso.</p>
+          <form id="reminder-form" autocomplete="off">
+            <label for="reminder-title">Qué recordar<textarea id="reminder-title" required rows="2" maxlength="300"></textarea></label>
+            <label for="reminder-time">Fecha y hora local<input id="reminder-time" type="datetime-local" step="1" required></label>
+            <button type="submit" class="primary-button" id="reminder-save">Crear aviso</button>
+          </form>
+          <ul id="reminder-list" class="organizer-list" aria-label="Recordatorios"></ul>
+          <p id="reminder-empty" class="empty-note">No hay recordatorios.</p>
+        </section>
+        <section class="local-card" id="message-reminder-card" aria-labelledby="message-reminder-heading" hidden>
+          <p class="eyebrow">03 / MESSAGE REMINDERS</p><h2 id="message-reminder-heading">Avisos de mensajes</h2>
+          <p class="system-copy">Pega un enlace completo de mensaje para poder volver a él cuando llegue la hora.</p>
+          <form id="message-reminder-form" autocomplete="off">
+            <label for="message-reminder-url">Enlace al mensaje<input id="message-reminder-url" required maxlength="250" placeholder="https://discord.com/channels/…"></label>
+            <label for="message-reminder-title">Etiqueta del aviso<input id="message-reminder-title" required maxlength="300"></label>
+            <label for="message-reminder-time">Fecha y hora local<input id="message-reminder-time" type="datetime-local" step="1" required></label>
+            <button type="submit" class="primary-button" id="message-reminder-save">Crear aviso</button>
+          </form>
+          <ul id="message-reminder-list" class="organizer-list" aria-label="Avisos de mensajes"></ul>
+          <p id="message-reminder-empty" class="empty-note">No hay avisos de mensaje.</p>
+        </section>
+        <section class="local-card" id="message-tag-card" aria-labelledby="message-tag-heading" hidden>
+          <p class="eyebrow">04 / MESSAGE TAGS</p><h2 id="message-tag-heading">Etiquetas privadas</h2>
+          <p class="system-copy">Guarda enlaces y hasta seis etiquetas separadas por comas. No se insertan en Discord.</p>
+          <form id="message-tag-form" autocomplete="off">
+            <label for="message-tag-url">Enlace al mensaje<input id="message-tag-url" required maxlength="250" placeholder="https://discord.com/channels/…"></label>
+            <label for="message-tag-title">Título<input id="message-tag-title" required maxlength="64"></label>
+            <label for="message-tag-label">Etiquetas<input id="message-tag-label" required maxlength="205" placeholder="TODO, importante"></label>
+            <button type="submit" class="primary-button" id="message-tag-save">Guardar etiquetas</button>
+          </form>
+          <label for="message-tag-search" class="organizer-filter">Buscar etiquetas<input type="search" id="message-tag-search" maxlength="96" placeholder="Ej. TODO"></label>
+          <ul id="message-tag-list" class="organizer-list" aria-label="Mensajes etiquetados"></ul>
+          <p id="message-tag-empty" class="empty-note">No hay mensajes que coincidan.</p>
+        </section>
+        <section class="local-card" id="command-card" aria-labelledby="command-heading" hidden>
+          <p class="eyebrow">05 / CUSTOM COMMANDS</p><h2 id="command-heading">Plantillas de texto</h2>
+          <p class="system-copy">Usa <code>{1}</code>…<code>{9}</code> o <code>{args}</code> para preparar texto local. Nada se ejecuta o envía.</p>
+          <form id="command-form" autocomplete="off">
+            <label for="command-name">Nombre<input id="command-name" required maxlength="32" pattern="[a-z][a-z0-9_\-]{0,31}" placeholder="saludo"></label>
+            <label for="command-text">Plantilla<textarea id="command-text" required rows="3" maxlength="1600" placeholder="¡Hola, {1}!"></textarea></label>
+            <button type="submit" class="primary-button" id="command-save">Guardar plantilla</button>
+          </form>
+          <label for="command-args">Parámetros (uno por línea, hasta nueve)</label>
+          <textarea id="command-args" rows="2" maxlength="2710" placeholder="Primer parámetro"></textarea>
+          <ul id="command-list" class="organizer-list" aria-label="Plantillas guardadas"></ul>
+          <p id="command-empty" class="empty-note">Todavía no hay plantillas.</p>
+        </section>
+        <section class="local-card" id="status-preset-card" aria-labelledby="status-preset-heading" hidden>
+          <p class="eyebrow">06 / STATUS PRESETS</p><h2 id="status-preset-heading">Estados de texto</h2>
+          <p class="system-copy">Prepara opciones para copiar y configurar tú mismo desde los controles oficiales de Discord.</p>
+          <form id="status-preset-form" autocomplete="off">
+            <label for="status-preset-title">Título<input id="status-preset-title" required maxlength="50" placeholder="Modo dragón"></label>
+            <label for="status-preset-text">Texto del estado<input id="status-preset-text" required maxlength="128"></label>
+            <button type="submit" class="primary-button" id="status-preset-save">Guardar estado</button><button class="outline-button" type="reset">Vaciar campos</button>
+          </form>
+          <ul id="status-preset-list" class="organizer-list" aria-label="Estados guardados"></ul>
+          <p id="status-preset-empty" class="empty-note">Todavía no hay estados.</p>
+        </section>
+        <section class="local-card" id="timezone-card" aria-labelledby="timezone-heading" hidden>
+          <p class="eyebrow">07 / TIMEZONES</p><h2 id="timezone-heading">Relojes mundiales</h2>
+          <p class="system-copy">Asigna nombres y zonas IANA manualmente. El equipo no consulta datos de usuarios ni mensajes.</p>
+          <form id="timezone-form" autocomplete="off">
+            <label for="timezone-name">Nombre<input id="timezone-name" required maxlength="50" placeholder="Amigos en Japón"></label>
+            <label for="timezone-zone">Zona horaria<input id="timezone-zone" required maxlength="80" list="timezone-suggestions" placeholder="Asia/Tokyo"></label>
+            <datalist id="timezone-suggestions"><option value="Europe/Madrid"><option value="Europe/London"><option value="Asia/Tokyo"><option value="America/New_York"><option value="America/Mexico_City"><option value="UTC"></datalist>
+            <button type="submit" class="primary-button" id="timezone-save">Guardar reloj</button><button class="outline-button" type="reset">Vaciar campos</button>
+          </form>
+          <ul id="timezone-list" class="organizer-list" aria-label="Zonas horarias guardadas"></ul>
+          <p id="timezone-empty" class="empty-note">Todavía no hay relojes.</p>
+        </section>
+      </div>
+      <section class="local-card organizer-preview-wrap" id="organizer-preview-wrap" aria-labelledby="organizer-preview-heading" hidden>
+        <p class="eyebrow">VISTA PREVIA / COPIA MANUAL</p><h2 id="organizer-preview-heading">Texto preparado</h2>
+        <p class="system-copy">Selecciona y copia el texto si lo quieres usar. DragonCord no copia ni envía automáticamente.</p>
+        <textarea id="organizer-preview" readonly rows="5"></textarea>
+        <button type="button" class="outline-button" id="organizer-preview-select">Seleccionar texto</button>
+        <button type="button" class="outline-button" id="organizer-preview-close">Cerrar vista</button>
+      </section>
+      <p class="feedback organizer-feedback" id="organizer-feedback" aria-live="polite"></p>
+      <dialog id="organizer-delete-confirm"><form method="dialog"><h3>¿Quitar este elemento local?</h3>
+        <p>No se borra ni modifica ningún mensaje de Discord.</p>
+        <div class="field-row"><button type="submit" value="cancel" class="outline-button" autofocus>Cancelar</button><button type="submit" value="remove" class="primary-button">Quitar</button></div>
+      </form></dialog>
+    </section>
+
     <section id="host-panel" class="host-panel" aria-label="Discord Web oficial" hidden>
       <div id="privacy-mask" class="host-error privacy-mask" role="status" hidden>
         <svg aria-hidden="true"><use href="#i-shield"/></svg><h1>Cortina de privacidad</h1><p>El chat se vuelve a mostrar al enfocar DragonCord.</p>
@@ -338,7 +458,7 @@
 
   <footer class="footer">
     <div><span class="mini-dot" aria-hidden="true"></span><span id="bottom-note">Datos y preferencias en este equipo</span></div>
-    <div class="footer-right"><button type="button" class="text-button" id="quick-toolbox" hidden>Acciones</button><button type="button" class="text-button" id="quick-timing" title="Abrir DragonBoost" hidden>Arranque</button><button type="button" class="text-button" id="quick-note" hidden>Nota</button><label id="quick-theme-label" class="quick-theme" hidden><span>Tema</span><select id="quick-theme" aria-label="Cambiar tema rápido"></select></label><span id="permissions-note" hidden></span><button type="button" class="text-button" id="clear-permissions" hidden>Restablecer permisos</button><span id="version-text"></span></div>
+    <div class="footer-right"><button type="button" class="text-button" id="quick-toolbox" hidden>Acciones</button><button type="button" class="text-button organizer-due" id="organizer-due" aria-label="Ver avisos pendientes" hidden>0 avisos</button><button type="button" class="text-button" id="quick-timing" title="Abrir DragonBoost" hidden>Arranque</button><button type="button" class="text-button" id="quick-note" hidden>Nota</button><label id="quick-theme-label" class="quick-theme" hidden><span>Tema</span><select id="quick-theme" aria-label="Cambiar tema rápido"></select></label><span id="permissions-note" hidden></span><button type="button" class="text-button" id="clear-permissions" hidden>Restablecer permisos</button><span id="version-text"></span></div>
   </footer>
 
   <div id="plugin-effects" aria-hidden="true"><div id="plugin-snow" hidden></div><span id="plugin-cat" hidden>🐈</span></div>

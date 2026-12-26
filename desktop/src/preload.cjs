@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("dragonCord", Object.freeze({
   pluginReset: invoke("plugin-reset"), pluginNote: invoke("plugin-note"), pluginBookmark: invoke("plugin-bookmark"),
   pluginTool: invoke("plugin-tool"), selectTheme: invoke("select-theme"), selectFont: invoke("select-font"),
   settingsExport: invoke("settings-export"), settingsRestore: invoke("settings-restore"),
+  organizerAction: invoke("organizer-action"), organizerText: invoke("organizer-text"), organizerOpen: invoke("organizer-open"),
   settingRecent: invoke("setting-recent"), favoriteAdd: invoke("favorite-add"), favoriteRemove: invoke("favorite-remove"),
   onState(listener) {
     if (typeof listener !== "function") return () => {};

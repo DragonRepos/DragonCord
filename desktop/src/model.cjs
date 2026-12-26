@@ -11,7 +11,7 @@ const ACCOUNT_HREF = DISCORD_ORIGIN + DISCORD_HOME;
 const SNOWFLAKE = "[1-9][0-9]{14,21}";
 const directPattern = new RegExp("^/channels/@me/" + SNOWFLAKE + "(?:/" + SNOWFLAKE + ")?/?$");
 const channelPattern = new RegExp("^/channels/" + SNOWFLAKE + "(?:/" + SNOWFLAKE + "){0,2}/?$");
-const NAV_ENTRIES = new Set(["home", "chat", "voice", "profiles", "studio", "plugins", "system"]);
+const NAV_ENTRIES = new Set(["home", "chat", "voice", "profiles", "studio", "plugins", "system", "organizer"]);
 const FONTS = Object.freeze({
   system: "system-ui, 'Segoe UI', sans-serif",
   compact: "'Bahnschrift', 'Segoe UI Semibold', system-ui, sans-serif",

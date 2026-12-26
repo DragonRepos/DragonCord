@@ -36,7 +36,7 @@ async function eventually(fn, label, deadline = 8000) {
 }
 
 module.exports = async function runSelfTest(env, verifyHost = false) {
-  const { window, contents, state, settingsPath } = env;
+  const { window, contents, state, settingsPath, organizerPath } = env;
   const local = window.webContents;
   const evalLocal = script => local.executeJavaScript(script).catch(error => {
     throw new Error("local test script failed: " + script.slice(0, 180) + ": " + error.message);
@@ -78,7 +78,12 @@ module.exports = async function runSelfTest(env, verifyHost = false) {
     if (checked !== value) await clickLocal(toggle);
     await eventually(() => state().plugins.enabled.includes(id) === value, "runtime did not update: " + id);
     await eventually(() => evalLocal(select(toggle) + "?.checked === " + value), "toggle did not reflect the state: " + id);
-    await eventually(async () => (await readPreferences())?.plugins?.enabled.includes(id) === value, "workspace file did not persist: " + id);
+    try {
+      await eventually(async () => (await readPreferences())?.plugins?.enabled.includes(id) === value,
+        "workspace file did not persist: " + id + " (expected " + (value ? "on" : "off") + ")");
+    } catch (error) {
+      throw new Error(error.message + (state().persistErrorCode ? " [" + state().persistErrorCode + "]" : ""));
+    }
   }
   const shots = process.env.DRAGONCORD_SMOKE_SCREENSHOTS;
   async function capture(name) {
@@ -348,5 +353,121 @@ module.exports = async function runSelfTest(env, verifyHost = false) {
   assert.deepEqual(recovered.plugins.bookmarks, restored.plugins.bookmarks);
   assert.equal(contents(), hosted, "settings restore detached the host view");
   checks.push("confirmed settings-only backup restores real effects without exporting or deleting private bookmarks");
+
+  // Test local workflows against invented routes, not against an account or message history.
+  const organizerFile = organizerPath();
+  assert.notEqual(organizerFile, settingsPath(), "private organizer data must use a separate local file");
+  const readOrganizer = async () => {
+    try { return JSON.parse(await fs.readFile(organizerFile, "utf8")); }
+    catch (error) { if (error.code === "ENOENT") return null; throw error; }
+  };
+  const draftRoute = "/channels/200000000000001/200000000000002";
+  const messageRoute = draftRoute + "/200000000000003";
+  const draftTitle = "QA local draft";
+  const draftText = "Unsent sample, kept only in the isolated workspace.";
+  const tagTitle = "QA local link";
+  const reminderTitle = "QA scheduled reminder";
+  const messageReminderTitle = "QA follow-up link";
+  const commandName = "qa_snippet";
+  const commandText = "Unsent example for {1}";
+  await openPlugins();
+  for (const [id, name] of [
+    ["draft-list", "DraftList"], ["remind-me", "RemindMe"], ["message-reminders", "MessageReminders"],
+    ["message-tags", "MessageTags"], ["custom-commands", "CustomCommands"],
+    ["status-presets", "StatusPresets"], ["timezones", "Timezones"],
+  ]) await setPlugin("dragoncord." + id, name, true);
+  await clickLocal(".dock-link[data-nav=organizer]");
+  await eventually(() => evalLocal("!document.querySelector('#organizer-panel').hidden"), "the local organizer did not open");
+
+  await changeLocal("#draft-url", DISCORD_ORIGIN + draftRoute, "input");
+  await changeLocal("#draft-title", draftTitle, "input");
+  await changeLocal("#draft-text", draftText, "input");
+  await clickLocal("#draft-save");
+  await eventually(() => evalLocal(select("#draft-list") + ".textContent.includes(" + JSON.stringify(draftTitle) + ")"),
+    "a manually written draft did not appear in DraftList");
+  await changeLocal("#message-tag-url", DISCORD_ORIGIN + messageRoute + "?fixture=discard", "input");
+  await changeLocal("#message-tag-title", tagTitle, "input");
+  await changeLocal("#message-tag-label", "prueba, pendiente", "input");
+  await clickLocal("#message-tag-save");
+  await eventually(() => evalLocal(select("#message-tag-list") + ".textContent.includes(" + JSON.stringify(tagTitle) + ")"),
+    "MessageTags did not show a manually linked message");
+
+  await changeLocal("#command-name", commandName, "input");
+  await changeLocal("#command-text", commandText, "input");
+  await clickLocal("#command-save");
+  await eventually(() => evalLocal(select("#command-list") + ".textContent.includes(" + JSON.stringify(commandName) + ")"),
+    "CustomCommands did not show the locally saved snippet");
+  await changeLocal("#command-args", "QA reader", "input");
+  await clickLocal('#command-list [data-org-action="preview"]');
+  await eventually(() => evalLocal(select("#organizer-preview") + ".value === 'Unsent example for QA reader'"),
+    "CustomCommands did not prepare a literal local preview");
+
+  await changeLocal("#status-preset-title", "QA available", "input");
+  await changeLocal("#status-preset-text", "Local status preview only", "input");
+  await clickLocal("#status-preset-save");
+  await eventually(() => evalLocal(select("#status-preset-list") + ".textContent.includes('QA available')"),
+    "StatusPresets did not save its user-entered local text");
+  await clickLocal('#status-preset-list [data-org-action="preview"]');
+  await eventually(() => evalLocal(select("#organizer-preview") + ".value === 'Local status preview only'"),
+    "StatusPresets did not expose a manual-output preview");
+  await changeLocal("#timezone-name", "QA Madrid", "input");
+  await changeLocal("#timezone-zone", "Europe/Madrid", "input");
+  await clickLocal("#timezone-save");
+  await eventually(() => evalLocal(select("#timezone-list") + ".textContent.includes('QA Madrid')"),
+    "Timezones did not show the manually configured clock");
+  assert.match(state().organizer.timezones[0].clock, /\d\d:\d\d/, "the clock did not calculate an actual local time");
+
+  const future = new Date(Date.now() + 4 * 60 * 60 * 1000);
+  const localTime = new Date(future.getTime() - future.getTimezoneOffset() * 60 * 1000).toISOString().slice(0, 16);
+  await changeLocal("#reminder-title", reminderTitle, "input");
+  await changeLocal("#reminder-time", localTime, "input");
+  await clickLocal("#reminder-save");
+  await eventually(() => evalLocal(select("#reminder-list") + ".textContent.includes(" + JSON.stringify(reminderTitle) + ")"),
+    "RemindMe did not schedule the selected date");
+  await changeLocal("#message-reminder-url", DISCORD_ORIGIN + messageRoute, "input");
+  await changeLocal("#message-reminder-title", messageReminderTitle, "input");
+  await changeLocal("#message-reminder-time", localTime, "input");
+  await clickLocal("#message-reminder-save");
+  await eventually(() => evalLocal(select("#message-reminder-list") + ".textContent.includes(" + JSON.stringify(messageReminderTitle) + ")"),
+    "MessageReminders did not schedule the manually supplied link");
+  const actualOrganizer = await eventually(readOrganizer, "manual organizer changes did not produce the separate organizer store");
+  assert.ok(actualOrganizer.drafts.some(x => x.route === draftRoute && x.text === draftText));
+  assert.ok(actualOrganizer.tags.some(x => x.route === messageRoute && x.title === tagTitle));
+  assert.ok(actualOrganizer.commands.some(x => x.name === commandName && x.template === commandText));
+  assert.ok(actualOrganizer.statuses.some(x => x.text === "Local status preview only"));
+  assert.ok(actualOrganizer.timezones.some(x => x.name === "QA Madrid" && x.zone === "Europe/Madrid"));
+  assert.ok(actualOrganizer.reminders.some(x => x.kind === "text" && x.text === reminderTitle && x.dueAt > Date.now()));
+  assert.ok(actualOrganizer.reminders.some(x => x.kind === "message" && x.text === messageReminderTitle && x.route === messageRoute));
+  assert.equal((await fs.readFile(settingsPath(), "utf8")).includes(draftText), false, "local draft leaked into general preferences");
+  const organizerBackup = await evalLocal("window.dragonCord.settingsExport()");
+  assert.equal(organizerBackup.includes(draftText), false, "settings-only export leaked a private draft");
+  assert.equal(organizerBackup.includes(messageRoute), false, "settings-only export leaked a private message route");
+  assert.equal(contents(), hosted, "local tools must not recreate or sign out the host");
+  assert.equal(hosted.getURL(), FIXTURE, "saving organizer content unexpectedly navigated the host");
+  checks.push("seven organizer features save separate local entries, render literal previews and keep private draft/message data out of settings export");
+  await capture("organizer");
+
+  // The trusted organizer handler takes epoch times. Schedule a short item via that same handler,
+  // so Windows CI need not wait for datetime-local's next minute to see a real due signal.
+  const dueText = "QA foreground due signal";
+  await evalLocal("window.dragonCord.organizerAction({type:'reminder-add',kind:'text',dueAt:Date.now()+2600,text:" +
+    JSON.stringify(dueText) + "})");
+  await eventually(() => state().organizer.due.some(x => x.text === dueText), "local reminder timer did not catch up when due", 8000);
+  await eventually(() => evalLocal("!document.querySelector('#organizer-due').hidden"), "no local footer indication for due reminders");
+  const dueDisk = await readOrganizer();
+  assert.ok(dueDisk.reminders.some(x => x.text === dueText && x.dueAt <= Date.now()), "due reminder was not persisted");
+  await clickLocal(".dock-link[data-nav=system]");
+  await clickLocal("#recovery-safe");
+  await eventually(() => state().safeMode && state().organizer.due.length === 0, "safe mode did not pause organizer due notices");
+  await evalLocal("window.dragonCord.organizerAction({type:'draft-save',route:" + JSON.stringify(draftRoute) +
+    ",title:'Blocked by safe mode',text:'Ignored'})");
+  assert.deepEqual(await readOrganizer(), dueDisk, "safe mode mutated or destroyed local organizer data");
+  await clickLocal("#recovery-safe");
+  await eventually(() => !state().safeMode && state().organizer.due.some(x => x.text === dueText),
+    "due reminder did not catch up after Safe Mode ended");
+  const { normalizeOrganizer, organizerView } = require("./plugin-organizer.cjs");
+  const reopened = organizerView(normalizeOrganizer(dueDisk), {enabled: state().plugins.enabled, now: Date.now()});
+  assert.ok(reopened.due.some(x => x.text === dueText), "saved record was lost when recomputed after reload");
+  checks.push("local reminder becomes due without network access; Safe Mode hides notices without deleting persistent records");
   return checks;
 };

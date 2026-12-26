@@ -41,7 +41,7 @@ Open the [Releases page](https://github.com/DragonRepos/DragonCord/releases) and
 - Compare the download's SHA-256 with the release's `SHA256SUMS.txt`. Windows alpha builds may be unsigned; a checksum is not an Authenticode signature. Do not disable Windows security protections.
 - Sign in directly on Discord's official web page inside the app, if you choose to. DragonCord does not ask for your Discord token, import your installed Discord session, or replace your existing Discord installation.
 
-This Windows preview uses Discord's web functionality. Voice and video depend on the web client's support and permissions; screen sharing is not included. DragonStore’s local plugin adaptations, DragonThemes, fonts, DragonBoost, DragonGuard, and DragonRecovery are separate from Android’s runtime.
+This Windows preview uses Discord's web functionality. Voice and video depend on the web client's support and permissions; screen sharing is not included. DragonStore’s local plugin adaptations, DragonThemes, fonts, DragonBoost, DragonGuard, and DragonRecovery are separate from Android’s runtime. The optional local Organizer adds drafts, reminders, message labels, snippets, status-copy presets and world clocks without accessing Discord account or message data.
 
 ### Android
 

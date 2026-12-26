@@ -7,12 +7,15 @@ const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
+const { atomicWriteUtf8 } = require("./atomic-save.cjs");
 const {
   DISCORD_ORIGIN, DISCORD_HOME, SHELL_URL, ACCOUNT_HREF, PRESETS, THEME_NAMES, TYPEFACES, DEFAULT_APPEARANCE,
   discordURL, bookmarkRoute, messageBookmarkRoute, hostDocument, routeLabel, appearance, preferences, label,
   recentVisit, navigateSection, desktopSettingsBackup, restoreDesktopSettings, palette, discordCSS, resolveSelfTestReport,
 } = require("./model.cjs");
 const { P, catalog, pluginPrefs, pluginOption, isEnabled, isSupported, activePlugins, cleanText, pluginStyles, invokeTool } = require("./plugins.cjs");
+
+const { MAX_BYTES: ORGANIZER_CAP, normalizeOrganizer, changeOrganizer, organizerView, organizerText } = require("./plugin-organizer.cjs");
 
 const hasSwitch = name => process.argv.includes("--" + name) || app.commandLine.hasSwitch(name);
 const selfTest = hasSwitch("self-test");
@@ -37,7 +40,7 @@ const TEST_URL = "dragoncord-test://fixture/index.html";
 const SHELL_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'; connect-src 'none'; object-src 'none'";
 const MIME = new Map([
   ["/index.html", "text/html; charset=utf-8"], ["/app.js", "text/javascript; charset=utf-8"],
-  ["/app.css", "text/css; charset=utf-8"], ["/plugins.js", "text/javascript; charset=utf-8"], ["/plugins.css", "text/css; charset=utf-8"], ["/dragoncord.png", "image/png"],
+  ["/app.css", "text/css; charset=utf-8"], ["/plugins.js", "text/javascript; charset=utf-8"], ["/plugins.css", "text/css; charset=utf-8"], ["/organizer.js", "text/javascript; charset=utf-8"], ["/organizer.css", "text/css; charset=utf-8"], ["/dragoncord.png", "image/png"],
 ]);
 const HOST_TABS = new Set(["chat", "voice", "profiles"]);
 const MAX_SETTING_BYTES = 128 * 1024;
@@ -97,6 +100,81 @@ const keepRecents = () => prefs.recentEnabled || active("recent-channel-switcher
 const curtain = () => active("privacy-curtain") && hostStatus === "workspace" && HOST_TABS.has(page) && !!window && !window.isDestroyed() && !window.isFocused();
 const normalizedPlugins = data => pluginPrefs(data, bookmarkRoute, messageBookmarkRoute);
 let persistError = false;
+let persistErrorCode = null;
+let organizer = normalizeOrganizer();
+let organizerQueue = Promise.resolve();
+let organizerWritable = true;
+let organizerError = "";
+let organizerErrorCode = null;
+const safeErrorCode = error => typeof error?.code === "string" && /^E[A-Z0-9]{2,20}$/.test(error.code) ? error.code : "UNKNOWN";
+let organizerTimer;
+const organizerContext = () => ({ enabled: prefs.plugins.enabled, safeMode: themeDisabled, now: Date.now() });
+const organizerSnapshot = () => {
+  const view = organizerView(organizer, organizerContext());
+  return { ...view, dueCount: view.due.length, blocked: !organizerWritable, error: organizerError, errorCode: organizerErrorCode };
+};
+
+function organizerPath() { return path.join(app.getPath("userData"), "organizer.json"); }
+async function readOrganizer() {
+  try {
+    const file = organizerPath();
+    if ((await fsp.stat(file)).size > ORGANIZER_CAP + 1) throw new Error("local organizer exceeds its byte limit");
+    const parsed = JSON.parse(await fsp.readFile(file, "utf8"));
+    if (!parsed || typeof parsed !== "object" || parsed.version !== 1) throw new Error("local organizer format unknown");
+    const normalized = normalizeOrganizer(parsed);
+    // Do not write over malformed or unknown data after partial normalization.
+    for (const key of ["drafts", "tags", "reminders", "commands", "statuses", "timezones"]) {
+      if (!Array.isArray(parsed[key]) || parsed[key].length !== normalized[key].length) throw new Error("local organizer needs recovery");
+    }
+    organizer = normalized;
+  } catch (error) {
+    if (error?.code === "ENOENT") return;
+    organizerWritable = false;
+    organizerErrorCode = safeErrorCode(error);
+    organizerError = "No se pudo leer el archivo local. Se conserva sin modificar; no se pueden guardar cambios hasta recuperarlo.";
+  }
+}
+function mutateOrganizer(action) {
+  organizerQueue = organizerQueue.catch(() => {}).then(async () => {
+    if (!organizerWritable) return;
+    let next;
+    try {
+      // The capability context is from actual local main-process settings, never IPC input.
+      next = changeOrganizer(organizer, action, organizerContext());
+    } catch (error) {
+      organizerErrorCode = null;
+      organizerError = cleanText(error instanceof Error ? error.message : "Acción no válida.", 150);
+      return;
+    }
+    const filename = organizerPath();
+    const json = JSON.stringify(next) + "\n";
+    if (Buffer.byteLength(json) > ORGANIZER_CAP + 1) {
+      organizerError = "Se alcanzó el límite local."; organizerErrorCode = "EFBIG"; return;
+    }
+    try {
+      await fsp.mkdir(path.dirname(filename), { recursive: true, mode: 0o700 });
+      await atomicWriteUtf8(filename, json);
+      organizer = next;
+      organizerError = "";
+      organizerErrorCode = null;
+    } catch (error) {
+      organizerErrorCode = safeErrorCode(error);
+      organizerError = "No se pudo guardar el organizador. Los datos anteriores se conservan.";
+    }
+  });
+  return organizerQueue;
+}
+function scheduleOrganizerTick() {
+  clearTimeout(organizerTimer);
+  organizerTimer = undefined;
+  if (!window || window.isDestroyed() || themeDisabled ||
+      !["remind-me", "message-reminders", "timezones"].some(active)) return;
+  const snapshot = organizerSnapshot();
+  // Keep the badge current even after sleep or a clock change, entirely in this process.
+  const next = snapshot.nextDueAt === null ? 30000 : Math.max(100, snapshot.nextDueAt - Date.now() + 40);
+  organizerTimer = setTimeout(publishState, Math.min(30000, next));
+  organizerTimer.unref?.();
+}
 
 function settingsPath() { return path.join(app.getPath("userData"), "workspace.json"); }
 
@@ -111,18 +189,17 @@ async function readSettings() {
 function saveSettings() {
   const snapshot = JSON.stringify(preferences(prefs), null, 2) + "\n";
   saveQueue = saveQueue.catch(() => {}).then(async () => {
-    if (Buffer.byteLength(snapshot, "utf8") > MAX_SETTING_BYTES) { persistError = true; return false; }
+    if (Buffer.byteLength(snapshot, "utf8") > MAX_SETTING_BYTES) { persistError = true; persistErrorCode = "EFBIG"; return false; }
     const filename = settingsPath();
-    const temporary = filename + ".pending";
-    await fsp.mkdir(path.dirname(filename), { recursive: true, mode: 0o700 });
     try {
-      await fsp.writeFile(temporary, snapshot, { encoding: "utf8", mode: 0o600 });
-      await fsp.rename(temporary, filename);
+      await fsp.mkdir(path.dirname(filename), { recursive: true, mode: 0o700 });
+      await atomicWriteUtf8(filename, snapshot);
       persistError = false;
+      persistErrorCode = null;
       return true;
-    } catch {
-      await fsp.rm(temporary, { force: true }).catch(() => {});
+    } catch (error) {
       persistError = true;
+      persistErrorCode = safeErrorCode(error);
       return false;
     }
   });
@@ -134,6 +211,7 @@ function contents() { return view?.webContents; }
 function publishState() {
   const wc = window?.webContents;
   if (wc && !wc.isDestroyed() && wc.getURL() === SHELL_URL) wc.send("dragoncord:state", state());
+  scheduleOrganizerTick();
 }
 
 function state() {
@@ -155,6 +233,7 @@ function state() {
       recentDms: active("recent-dm-switcher") ? recents.filter(route => route.startsWith("/channels/@me/")).map(route => ({ route, name: routeLabel(route) })) : [],
       metrics: { startupMs, hostLoadMs },
     },
+    organizer: organizerSnapshot(),
     guard: {
       sandbox: SAFE.sandbox, contextIsolation: SAFE.contextIsolation, nodeIntegration: SAFE.nodeIntegration,
       liveHost: live && discordURL(wc.getURL()) ? DISCORD_ORIGIN : null, screenCaptureAllowed: false,
@@ -162,7 +241,7 @@ function state() {
     },
     allowedMedia: { audio: allowedMedia.has("audio"), video: allowedMedia.has("video") },
     history: { back: history?.canGoBack() ?? false, forward: history?.canGoForward() ?? false },
-    version: app.getVersion(), persistError,
+    version: app.getVersion(), persistError, persistErrorCode,
   };
 }
 
@@ -401,7 +480,7 @@ function ensureView() {
   });
   wc.on("before-input-event", (event, input) => {
     if (hostStatus !== "workspace" || input.type !== "keyDown" || !input.alt || input.control || input.shift || input.meta) return;
-    const target = input.key === "6" ? "plugins" : input.key === "7" ? "system" : null;
+    const target = input.key === "6" ? "plugins" : input.key === "7" ? "system" : input.key === "8" ? "organizer" : null;
     if (!target) return;
     event.preventDefault();
     openSection(target);
@@ -428,6 +507,25 @@ function installActions() {
   handle("state", () => state());
   handle("plugin-catalog", catalog);
   handle("navigate", key => openSection(key));
+  handle("organizer-action", async action => {
+    await mutateOrganizer(action);
+    return state();
+  });
+  handle("organizer-text", request => {
+    try {
+      return { ok: true, text: organizerText(organizer, request, organizerContext()) };
+    } catch (error) {
+      return { ok: false, text: cleanText(error instanceof Error ? error.message : "Acción no válida.", 150) };
+    }
+  });
+  handle("organizer-open", request => {
+    const view = organizerSnapshot();
+    let route;
+    if (request?.type === "draft") route = view.drafts.find(row => row.route === request.route)?.route;
+    if (request?.type === "tag") route = view.tags.find(row => row.route === request.route)?.route;
+    if (request?.type === "reminder") route = view.reminders.find(row => row.id === request.id)?.route;
+    return route ? openSection("chat", route) : state();
+  });
   handle("plugin-toggle", async value => {
     if (!isSupported(value?.id) || typeof value.enabled !== "boolean" || (value.enabled && themeDisabled)) return state();
     const enabled = prefs.plugins.enabled.filter(id => id !== value.id);
@@ -605,6 +703,7 @@ function installProtocols() {
 
 async function start() {
   prefs = await readSettings();
+  await readOrganizer();
   shellSession = session.fromPartition(SHELL_PARTITION);
   hostSession = session.fromPartition(inTest ? "dragoncord-test-host" : HOST_PARTITION);
   installProtocols();
@@ -622,6 +721,8 @@ async function start() {
   for (const event of ["focus", "blur"]) window.on(event, () => { reflow(); publishState(); });
   window.webContents.once("did-finish-load", () => { startupMs = elapsed(startedAt); publishState(); });
   window.on("closed", () => {
+    clearTimeout(organizerTimer);
+    organizerTimer = undefined;
     const wc = contents();
     if (wc && !wc.isDestroyed()) wc.close();
     window = undefined;
@@ -630,10 +731,10 @@ async function start() {
   window.once("ready-to-show", () => window?.show());
   await window.loadURL(SHELL_URL);
   if (inTest) {
-    selfTestDeadline = setTimeout(() => finishSelfTest(new Error("self-test timed out")), verifyHost ? 50000 : 30000);
+    selfTestDeadline = setTimeout(() => finishSelfTest(new Error("self-test timed out")), verifyHost ? 50000 : 60000);
     try {
       const test = require("./self-test.cjs");
-      const checks = await test({ window, contents, state, settingsPath }, verifyHost);
+      const checks = await test({ window, contents, state, settingsPath, organizerPath }, verifyHost);
       await finishSelfTest(null, checks);
     } catch (error) {
       await finishSelfTest(error);

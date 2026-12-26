@@ -23,6 +23,13 @@ const definitions = [
   ["click-sparkles", "shell", "Dibuja destellos en la interfaz local al pulsar, respetando la preferencia de movimiento reducido.", null],
   ["snowfall", "shell", "Añade nieve animada al escritorio Genesis; no se superpone al inicio de sesión ni a Discord Web.", option("Intensidad", [["light","Suave"],["dense","Intensa"]])],
   ["oneko", "shell", "Un gato sigue el puntero por las pantallas locales de Genesis. Respeta el movimiento reducido.", null],
+  ["draft-list", "shell", "Guarda borradores manuales vinculados a canales y vuelve a ellos. No lee ni sincroniza el editor de Discord.", null],
+  ["message-reminders", "shell", "Agenda un aviso local de un enlace de mensaje. Aparece al llegar la hora o al volver a abrir DragonCord.", null],
+  ["remind-me", "shell", "Programa recordatorios de texto locales y persistentes; se muestran en este cliente cuando esté abierto, nunca se envían a Discord.", null],
+  ["message-tags", "shell", "Etiqueta enlaces completos de mensajes con hasta seis etiquetas privadas y búscalos en el organizador. No modifica mensajes de Discord.", null],
+  ["custom-commands", "shell", "Incluye plantillas con parámetros para copiar manualmente. No registra comandos en Discord, ni ejecuta ni envía texto.", null],
+  ["status-presets", "shell", "Guarda estados de texto para elegir y copiar manualmente. No cambia el estado de Discord por ti.", null],
+  ["timezones", "shell", "Relojes de las zonas horarias que elijas, con nombres locales. No busca horarios, usuarios ni mensajes de otras cuentas.", null],
   ["dragoncord-toolbox", "shell", "Abre acciones rápidas locales: DragonStore, DragonBoost, DragonGuard y DragonRecovery.", null],
 ].map(([id, scope, description, setting]) => ({ id: P(id), scope, description, setting }));
 const tools = TOOL_DEFINITIONS.map(tool => ({ id: tool.id, scope: "tool", description: tool.description, tool }));
