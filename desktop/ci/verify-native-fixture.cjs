@@ -72,6 +72,9 @@ app.whenReady().then(async () => {
         if (!snap.source || snap.preload !== "original-sandboxed-preload" || snap.node) throw new Error("Original preload or sandbox changed: " + JSON.stringify(snap));
     }
     await verifyIsolation(origin + "/channels/@me");
+    // Background-window runners can report a 1px compositor size on first load.
+    win.setContentSize(1000, 780);
+    await eventually('innerWidth >= 900 && innerHeight >= 600', 'desktop-sized Electron viewport');
     await win.webContents.insertCSS(hostCSS);
     if (mode === "alpha5") {
         await eventually(`!!document.querySelector('[data-dc-native-trigger]')`, "Alpha 5 starts with original floating entry");
@@ -105,14 +108,17 @@ app.whenReady().then(async () => {
                 const panel = document.querySelector('#dragoncord-native-addon');
                 const nav = document.querySelector('#dc-native-settings-button');
                 const active = panel.querySelector('[data-dc-native-option="palette"]:checked');
-                return {shown: !panel.hidden && !!panel.getClientRects().length, inSettings: !!panel.closest('[data-fixture-settings]'),
+                const hero = panel.querySelector('.dc-native-hero').getBoundingClientRect();
+                const restore = getComputedStyle(panel.querySelector('.dc-native-restore'));
+                return {heroVisible: hero.top >= -3 && hero.bottom <= innerHeight + 3, buttonAppearance: restore.appearance,
+                  shown: !panel.hidden && !!panel.getClientRects().length, inSettings: !!panel.closest('[data-fixture-settings]'),
                   title: document.activeElement?.id, expanded: nav.getAttribute('aria-expanded'), nativeHidden: !(${nativeVisible}),
                   closeVisible: !!document.querySelector('[data-fixture-close]').getClientRects().length,
                   neutralLabel: panel.querySelector('h1')?.textContent, hasMark: !!panel.querySelector('.dc-native-logo svg path'),
                   controls: panel.querySelectorAll('[role=switch]').length, palette: active?.value };
             })()`);
             if (!shown.shown || !shown.inSettings || shown.title !== 'dc-native-title' || shown.expanded !== 'true' ||
-                !shown.nativeHidden || !shown.closeVisible || !shown.hasMark || shown.neutralLabel !== 'DragonCord' || shown.controls !== 4) {
+                !shown.nativeHidden || !shown.closeVisible || !shown.heroVisible || shown.buttonAppearance !== 'none' || !shown.hasMark || shown.neutralLabel !== 'DragonCord' || shown.controls !== 4) {
                 throw new Error('Bad ' + kind + ' settings integration ' + JSON.stringify(shown));
             }
             if (kind === "legacy" && shown.palette !== persisted) throw new Error("Appearance preference lost after patch update/restart");

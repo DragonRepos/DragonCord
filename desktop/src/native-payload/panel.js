@@ -306,8 +306,10 @@
     mount.active = true;
     panel.hidden = false;
     nav.setAttribute("aria-expanded", "true");
-    title.focus();
-    panel.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // Reveal the hero, not the whole scrolling page (which may be taller than the viewport).
+    panel.scrollTop = 0;
+    hero.scrollIntoView({ block: "nearest", inline: "nearest" });
+    title.focus({ preventScroll: true });
   }
   nav.addEventListener("click", openPanel);
   back.addEventListener("click", () => hidePanel(true));
