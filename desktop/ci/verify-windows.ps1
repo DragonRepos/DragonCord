@@ -125,9 +125,19 @@ function Invoke-SetupSmoke([string]$Setup, [string]$Unpacked, [switch]$Upgrade) 
     $installDir = Join-Path $scratch 'installed'
     $installed = Join-Path $installDir 'DragonCord.exe'
     $uninstaller = Join-Path $installDir 'Uninstall DragonCord.exe'
-    $previousSetup = Join-Path $scratch 'verified-alpha3-setup.exe'
-    $previousVersion = '2.2.0-alpha.3'
-    $previousHash = '2d0e0edd25b655c97659824dc91b92737ef8cdcec371b20ad1192f4baa5cdafe'
+    # The retained public Alpha 5 release is the fixture. Repin before retiring it.
+    $previousSetup = Join-Path $scratch 'verified-alpha5-setup.exe'
+    $previousVersion = '2.2.0-alpha.5'
+    $previousBytes = 121767241
+    $previousHash = '7300bc192d2342216819f4ebd9f4aad0e8883d4e2df0495e40f210e505c7afe2'
+    $replacementKind = $null
+    if ($Upgrade) {
+        $ordering = ([System.Management.Automation.SemanticVersion]::new($version)).CompareTo(
+            [System.Management.Automation.SemanticVersion]::new($previousVersion)
+        )
+        if ($ordering -lt 0) { throw 'The verification target is older than its pinned Setup baseline.' }
+        $replacementKind = if ($ordering -eq 0) { 'reinstall' } else { 'upgrade' }
+    }
     $profileDir = ''
     $settingsMarker = ''
     $settingsHash = ''
@@ -140,19 +150,19 @@ function Invoke-SetupSmoke([string]$Setup, [string]$Unpacked, [switch]$Upgrade) 
         # The NSIS /D= path must be the last argument and unquoted, even if it has spaces.
         $installArgs = "/S /currentuser /no-desktop-shortcut /D=$installDir"
         if ($Upgrade) {
-            # Pin the official old Windows release. Never run a download until its exact size and hash match.
-            $url = 'https://github.com/DragonRepos/DragonCord/releases/download/v2.2.0-alpha.3/DragonCord-Desktop-Setup-2.2.0-alpha.3-x64.exe'
-            curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 2 --max-time 180 --max-filesize 121743908 --output $previousSetup $url
+            # Never run a download until its exact size and hash match.
+            $url = "https://github.com/DragonRepos/DragonCord/releases/download/v${previousVersion}/DragonCord-Desktop-Setup-${previousVersion}-x64.exe"
+            curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 2 --max-time 180 --max-filesize $previousBytes --output $previousSetup $url
             if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $previousSetup -PathType Leaf)) {
                 throw 'Unable to retrieve the pinned baseline installer.'
             }
-            if ((Get-Item -LiteralPath $previousSetup).Length -ne 121743908 -or
+            if ((Get-Item -LiteralPath $previousSetup).Length -ne $previousBytes -or
                 (Get-FileHash -LiteralPath $previousSetup -Algorithm SHA256).Hash.ToLowerInvariant() -ne $previousHash) {
                 throw 'Pinned baseline installer failed size or SHA-256 verification.'
             }
             $null = Assert-WindowsExecutable $previousSetup
-            Invoke-VerifiedProcess $previousSetup $installArgs 'Verified Alpha 3 per-user setup'
-            $null = Invoke-PackageSmoke $installed '--self-test' 11 $previousVersion
+            Invoke-VerifiedProcess $previousSetup $installArgs "Verified $previousVersion per-user setup"
+            $null = Invoke-PackageSmoke $installed -MinimumChecks 12 -ExpectedVersion $previousVersion -ExpectedUpdaterKind 'setup'
 
             # Use the product's actual Windows profile directory on a disposable runner. Never replace an existing settings file.
             if (-not $env:APPDATA -or -not [IO.Path]::IsPathFullyQualified($env:APPDATA)) {
@@ -188,16 +198,16 @@ function Invoke-SetupSmoke([string]$Setup, [string]$Unpacked, [switch]$Upgrade) 
         if ($Upgrade) {
             if (-not (Test-Path -LiteralPath $settingsMarker -PathType Leaf) -or
                 (Get-FileHash -LiteralPath $settingsMarker -Algorithm SHA256).Hash -ne $settingsHash) {
-                throw 'Upgrading Setup did not preserve the synthetic workspace settings.'
+                throw "Setup $replacementKind did not preserve the synthetic workspace settings."
             }
-            $result | Add-Member -NotePropertyName 'upgrade' -NotePropertyValue ([ordered]@{
+            $result | Add-Member -NotePropertyName $replacementKind -NotePropertyValue ([ordered]@{
                 from = $previousVersion
                 to = $version
                 baselineSha256 = $previousHash
                 priorLaunchPassed = $true
                 setupPreservedSettings = $true
             })
-            Write-Host 'PASS per-user Windows upgrade: verified Alpha 3 Setup, current Setup, matching binaries and preserved synthetic settings.'
+            Write-Host "PASS per-user Windows ${replacementKind}: verified Setup $previousVersion -> $version, matching binaries and preserved synthetic settings."
         }
     } finally {
         try {
@@ -317,6 +327,10 @@ if ($env:GITHUB_STEP_SUMMARY) {
         '- No Discord account or call used.',
         '- Artifact contains exact SHA-256 values and Authenticode status.'
     )
-    if ($VerifyUpgrade) { $summary += '- Verified Alpha 3 to current per-user upgrade and preserved synthetic workspace settings.' }
+    if ($VerifyUpgrade) {
+        $replacementKind = if ($null -ne $setupSmoke.PSObject.Properties['upgrade']) { 'upgrade' } else { 'reinstall' }
+        $replacement = $setupSmoke.$replacementKind
+        $summary += ('- Verified per-user {0} ({1} to {2}) and preserved synthetic workspace settings.' -f $replacementKind, $replacement.from, $replacement.to)
+    }
     $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8NoBOM
 }

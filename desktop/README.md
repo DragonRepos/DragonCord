@@ -46,9 +46,11 @@ Mira [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) para créditos y licencias
 
 ## Actualizaciones verificadas de Windows
 
-Alpha 3 y anteriores no tienen actualizador. Para empezar, instala o abre una vez
-**v2.2.0 Alpha 4** desde [GitHub Releases](https://github.com/DragonRepos/DragonCord/releases).
-Cierra antes las ventanas de la versión anterior. Se conserva el perfil de DragonCord.
+Si usas Alpha 3 o anterior, instala o abre una vez la versión actual desde
+[GitHub Releases](https://github.com/DragonRepos/DragonCord/releases), ya que esas
+versiones no traen actualizador. Cierra antes las ventanas de la versión anterior.
+Se conserva el perfil de DragonCord. Desde Alpha 4 puedes buscar la actualización
+en el Centro.
 
 - En **Centro → Actualizaciones**, DragonCord busca una versión Alpha nueva unos
   segundos después de abrirlo y luego cada seis horas. Si está activada la opción,
