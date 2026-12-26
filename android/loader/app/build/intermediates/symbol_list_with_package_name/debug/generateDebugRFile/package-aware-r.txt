@@ -1,3 +1,0 @@
-io.github.revenge.xposed
-drawable ic_dragoncord_module
-string app_name
