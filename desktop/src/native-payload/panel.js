@@ -203,7 +203,10 @@
     if (!content.contains(header)) return content;
     // Some releases place the native title and Close in the content container. When the
     // header is nested, preserve that entire branch and swap only a single page body beside it.
-    for (let branch = header; branch !== content; branch = branch.parentElement) {
+    const headerPath = [];
+    for (let branch = header; branch !== content; branch = branch.parentElement) headerPath.push(branch);
+    // Prefer the body next to the outermost header branch; inner siblings can be header tools.
+    for (const branch of headerPath.reverse()) {
       const area = branch.parentElement;
       const siblings = Array.from(area.children).filter(node => node !== branch && node !== panel &&
         (/^(?:DIV|MAIN|SECTION|ARTICLE)$/.test(node.tagName) || node.getAttribute("role") === "tabpanel") &&

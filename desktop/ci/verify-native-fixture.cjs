@@ -17,7 +17,8 @@ function fixtureSettings(kind) {
     const content = '<div id="fixture-native-content"><button type="button">Host form control</button><p>Unchanged native settings.</p></div>';
     if (kind.startsWith("modern")) {
         const title = `<div class="contentHeader_3Rvb29">Native title ${close}</div>`;
-        const pane = kind === "modern-sibling" ? `${title}<div class="content_3Rvb29">${content}</div>` : `<div class="content_3Rvb29">${title}${content}</div>`;
+        const header = `<div class="fixture-header-wrapper">${title}<div class="fixture-header-toolbar"><button type="button">Native header action</button></div></div>`;
+        const pane = kind === "modern-sibling" ? `${title}<div class="content_3Rvb29">${content}</div>` : `<div class="content_3Rvb29">${header}${content}</div>`;
         const navSuffix = kind === "modern-unknown" ? "unrelated" : "cR4ic2";
         return `<div class="outerContainer__F9ieB" data-fixture-settings><div role="dialog" class="modal__F9ieB"><div class="modalContent__F9ieB"><div class="modalContentInner__F9ieB"><div class="sidebar_cR4ic2"><div class="fixedContent_cR4ic2"><input aria-label="Buscar ajustes"></div><nav class="nav_${navSuffix}"><div class="section_cR4ic2">${tabs}</div></nav></div><div class="contentContainer_fixture">${pane}</div></div></div></div></div>`;
     }
