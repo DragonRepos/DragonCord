@@ -1,0 +1,32 @@
+{
+    "format": 1,
+    "sequence": 1798354086,
+    "commit": "e6d46e11609baa6be9c6f4e8ba1e8a3a4e88fdfd",
+    "files": {
+        "dragoncord-installer.apk": {
+            "size": 19578317,
+            "sha256": "e0690958d80f105569fc2ab7804f0fdf10d1d50cd361f87d858ef7e6f627b51e",
+            "url": "https://raw.githubusercontent.com/DragonRepos/DragonCord/c8f9020ae6306175e9af0444b3081e844cc3781a/dragoncord-installer.apk"
+        },
+        "dragoncord-xposed.apk": {
+            "size": 7046161,
+            "sha256": "1246a046338a848bfa662366d010b976884890497c9516ca9fcc5cc30f460cf5",
+            "url": "https://raw.githubusercontent.com/DragonRepos/DragonCord/c8f9020ae6306175e9af0444b3081e844cc3781a/dragoncord-xposed.apk"
+        },
+        "dragoncord.min.js": {
+            "size": 1953277,
+            "sha256": "b48586a30e3ff97a28b6177fb5837341df41c3012d0edcc4c018e9eebb1fe48e",
+            "url": "https://raw.githubusercontent.com/DragonRepos/DragonCord/c8f9020ae6306175e9af0444b3081e844cc3781a/dragoncord.min.js"
+        },
+        "dragoncord.v98.hbc": {
+            "size": 3867533,
+            "sha256": "d14c13cb51610794bd90a8b8834fb19739978cd72154b67e75f778e6da098772",
+            "url": "https://raw.githubusercontent.com/DragonRepos/DragonCord/c8f9020ae6306175e9af0444b3081e844cc3781a/dragoncord.v98.hbc"
+        },
+        "dragoncord.v99.hbc": {
+            "size": 3835215,
+            "sha256": "abba720dddf6df11e2e17a21838c69c7c74a5d7eaa3e715fee9c8a309a546aa6",
+            "url": "https://raw.githubusercontent.com/DragonRepos/DragonCord/c8f9020ae6306175e9af0444b3081e844cc3781a/dragoncord.v99.hbc"
+        }
+    }
+}
