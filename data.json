@@ -1,1 +1,1 @@
-{"bundle": "dragoncord.min.js", "bytecode": ["dragoncord.v98.hbc", "dragoncord.v99.hbc"], "loader": "dragoncord-xposed.apk", "installer": "dragoncord-installer.apk", "commit": "58cbf130f41973d7017fb36a46a75399ce0aa9a2"}
+{"bundle": "dragoncord.min.js", "bytecode": ["dragoncord.v98.hbc", "dragoncord.v99.hbc"], "loader": "dragoncord-xposed.apk", "installer": "dragoncord-installer.apk", "commit": "e6d46e11609baa6be9c6f4e8ba1e8a3a4e88fdfd"}
