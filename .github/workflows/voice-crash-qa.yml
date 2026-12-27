@@ -1,0 +1,274 @@
+name: DragonCord voice crash guard QA (no publication)
+on:
+  push:
+    branches: ['qa/android-voice-crash-e6d46e11']
+permissions:
+  contents: read
+concurrency:
+  group: android-voice-crash-e6d46e11
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    name: Exact production bundle and regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: candidate/bundle
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: e6d46e11609baa6be9c6f4e8ba1e8a3a4e88fdfd
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.4'
+      - name: Confirm exact source and public trust pin
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "DragonRepos/DragonCord"
+          test "$GITHUB_REF" = "refs/heads/qa/android-voice-crash-e6d46e11"
+          test "$(git rev-parse HEAD)" = "e6d46e11609baa6be9c6f4e8ba1e8a3a4e88fdfd"
+          test "$(git rev-parse HEAD^{tree})" = "a89181076bf28fc510097ab8647d4782e1009ed7"
+          test -z "$(git status --porcelain)"
+          printf '%s\n' 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEa57v5s86zQ1Y9XH9O7MFTA53K8xCVIg0NUyOMTsCU9eWSaDgyglTxQaCbR0/IYeo15e/9Ufw2exT5pUd4xHqcw==' > release-key.pub
+          base64 -d release-key.pub | sha256sum | grep -Fx 'b06b6aa024ac8e1914010e45a2e5be6ebe020e04c15fdbd5b8464f1b9b828587  -'
+      - name: Install exact locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Typecheck and lint
+        run: |
+          set -euo pipefail
+          node node_modules/typescript/bin/tsc --noEmit -p .
+          bun run lint
+      - name: Check translation and plugin manifests
+        run: |
+          set -euo pipefail
+          node scripts/i18n-sync.mjs --strict
+          node scripts/plugin-manifest.mjs --check
+      - name: Focused voice and restart regressions
+        run: |
+          set -euo pipefail
+          node scripts/test.mjs antiCrash | tee "$RUNNER_TEMP/focused-tests.txt"
+      - name: Full isolated bundle suite
+        run: |
+          set -euo pipefail
+          node scripts/test.mjs | tee "$RUNNER_TEMP/full-tests.txt"
+      - name: Build exact production JavaScript and Hermes 98/99
+        run: |
+          set -euo pipefail
+          bun run build --release-branch next --build-minify --builds-branch builds-next
+          node --check dist/dragoncord.min.js
+          node scripts/hermes.mjs
+          node scripts/plugin-manifest.mjs --check
+          test "$(git rev-parse HEAD)" = "e6d46e11609baa6be9c6f4e8ba1e8a3a4e88fdfd"
+          test "$(git diff --name-only)" = "bundle/release-key.pub"
+          mkdir "$RUNNER_TEMP/qa-output"
+          cp dist/dragoncord.min.js dist/dragoncord.v98.hbc dist/dragoncord.v99.hbc "$RUNNER_TEMP/qa-output/"
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,re,struct,subprocess
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"qa-output"
+          names={"dragoncord.min.js","dragoncord.v98.hbc","dragoncord.v99.hbc"}
+          assert set(p.name for p in out.iterdir())==names
+          def sha(p): return hashlib.file_digest(p.open("rb"),"sha256").hexdigest()
+          files={name:{"size":(out/name).stat().st_size,"sha256":sha(out/name)} for name in sorted(names)}
+          assert all(0<x["size"]<=32*1024*1024 for x in files.values())
+          for version in (98,99):
+              with (out/f"dragoncord.v{version}.hbc").open("rb") as f: magic,actual=struct.unpack("<QI",f.read(12))
+              assert magic==0x1F1903C103BC1FC6 and actual==version
+          assert files["dragoncord.min.js"]["sha256"]!="27bd00d485ed1cec4c3717c5455f1ab150ab7619e7f84ddaff509ef5ba6a40c9"
+          short=subprocess.check_output(["git","rev-parse","--short","HEAD"],text=True).strip()
+          assert (short+"-next").encode() in (out/"dragoncord.min.js").read_bytes()
+          def tests(file):
+              t=(pathlib.Path(os.environ["RUNNER_TEMP"])/file).read_text()
+              rows=re.findall(r"^✔ (.+): (\d+) pass, (\d+) fail$",t,re.M)
+              m=re.search(r"^All (\d+) test runs passed$",t,re.M)
+              assert m and len(rows)==int(m.group(1)) and all(int(x[2])==0 for x in rows)
+              return {"runs":len(rows),"passed":sum(int(x[1]) for x in rows),"failed":0,"files":[x[0] for x in rows]}
+          focused=tests("focused-tests.txt")
+          assert set(focused["files"])=={"antiCrash.test.ts","antiCrashSubscribe.test.ts"} and focused["passed"]>=13
+          full=tests("full-tests.txt")
+          assert full["runs"]>=34 and full["passed"]>=474
+          meta={"schema":1,"candidate":"e6d46e11609baa6be9c6f4e8ba1e8a3a4e88fdfd","tree":"a89181076bf28fc510097ab8647d4782e1009ed7","version":short+"-next","releaseBranch":"next","buildsBranch":"builds-next","testInstrumentation":False,"publicKeySha256":"b06b6aa024ac8e1914010e45a2e5be6ebe020e04c15fdbd5b8464f1b9b828587","tests":{"focused":focused,"full":full,"typecheck":True,"lint":True,"i18nStrict":True,"pluginManifest":True,"jsSyntax":True,"hermesVersions":[98,99]},"files":files}
+          (out/"qa.json").write_text(json.dumps(meta,sort_keys=True,indent=2)+"\n")
+          print("Exact production bytes and QA:",json.dumps(meta,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: DragonCord-Android-voice-candidate-e6d46e11
+          path: ${{ runner.temp }}/qa-output/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  boot:
+    name: Disposable signed-out Android boot (supplemental)
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: e6d46e11609baa6be9c6f4e8ba1e8a3a4e88fdfd
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: '1.4.4'
+      - name: Build production candidate for a local QA distribution
+        working-directory: bundle
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "e6d46e11609baa6be9c6f4e8ba1e8a3a4e88fdfd"
+          test "$(git rev-parse HEAD^{tree})" = "a89181076bf28fc510097ab8647d4782e1009ed7"
+          printf '%s\n' 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEa57v5s86zQ1Y9XH9O7MFTA53K8xCVIg0NUyOMTsCU9eWSaDgyglTxQaCbR0/IYeo15e/9Ufw2exT5pUd4xHqcw==' > release-key.pub
+          base64 -d release-key.pub | sha256sum | grep -Fx 'b06b6aa024ac8e1914010e45a2e5be6ebe020e04c15fdbd5b8464f1b9b828587  -'
+          bun install --frozen-lockfile
+          bun run build --release-branch next --build-minify --builds-branch builds-next
+          node --check dist/dragoncord.min.js
+          node scripts/hermes.mjs
+          mkdir ../serve
+          cp dist/dragoncord.min.js dist/dragoncord.v98.hbc dist/dragoncord.v99.hbc ../serve/
+          sha256sum ../serve/dragoncord.*
+          umask 077
+          openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out ../release-test.pem
+          openssl pkey -in ../release-test.pem -pubout -outform DER | base64 -w0 > ../release-test.pub
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
+      - name: Build disposable loader with ephemeral QA key
+        working-directory: android/loader
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug -Pdragoncord.bundleUrl=http://10.0.2.2:4040/dragoncord.min.js -Pdragoncord.releaseKey="$(cat ../../release-test.pub)" -Pdragoncord.requireSigned=true
+          cp app/build/outputs/apk/debug/app-debug.apk ../../serve/dragoncord-xposed.apk
+      - name: Sign ephemeral local QA distribution
+        run: |
+          set -euo pipefail
+          DRAGONCORD_RELEASE_KEY="$(cat release-test.pem)" DRAGONCORD_RELEASE_PUBLIC_KEY_FILE=release-test.pub DRAGONCORD_RELEASE_BASE_URL=http://10.0.2.2:4040/pinned/ node bundle/scripts/sign-release.mjs serve
+          mkdir serve/pinned
+          cp serve/dragoncord.min.js serve/dragoncord.v98.hbc serve/dragoncord.v99.hbc serve/dragoncord-xposed.apk serve/pinned/
+          rm release-test.pem
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build disposable installer against local test distribution
+        working-directory: android/installer
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug -Pdragoncord.loaderUrl=http://10.0.2.2:4040/dragoncord-xposed.apk -Pdragoncord.releaseKey="$(cat ../../release-test.pub)"
+          cp app/build/outputs/apk/debug/*.apk ../../installer.apk
+      - name: Obtain previous QA host build 357013 (disposable emulator only)
+        run: |
+          set -euo pipefail
+          mkdir discord
+          for split in base config.x86_64 config.en config.xxhdpi; do
+            curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --retry 2 --max-time 120 --max-filesize 500000000 -o "discord/$split.apk" "https://tracker.vendetta.rocks/tracker/download/357013/$split"
+          done
+          sha256sum discord/*.apk
+          apksigner=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          test -x "$apksigner"
+          expected=""
+          for apk in discord/*.apk; do
+            signer=$("$apksigner" verify --print-certs "$apk" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}')
+            [[ "$signer" =~ ^[0-9a-f]{64}$ ]]
+            if [[ -z "$expected" ]]; then expected="$signer"; else test "$signer" = "$expected"; fi
+          done
+          echo "Internally consistent APK signer for disposable host: $expected"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prepare read-only evidence boot test
+        run: |
+          cat > /tmp/dragoncord-voice-boot.sh <<'BOOT'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          mkdir -p results
+          installer=com.dragoncord.installer.next
+          candidate=com.dragoncord.next
+          server=
+          cleanup() {
+            adb logcat -d 2>/dev/null | grep -Ei 'ReactNativeJS|AndroidRuntime|FATAL EXCEPTION|revengeUpdater' > results/logcat.txt || true
+            [[ -z "$server" ]] || kill "$server" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          adb wait-for-device
+          adb logcat -G 16M
+          python3 -m http.server 4040 --directory serve </dev/null > results/http.log 2>&1 &
+          server=$!
+          curl --silent --show-error --fail --retry 10 --retry-connrefused http://127.0.0.1:4040/dragoncord-release.json -o /dev/null
+          adb install-multiple -r discord/*.apk
+          adb shell dumpsys package com.discord | grep -E 'version(Name|Code)' > results/stock-version.txt
+          grep -qE 'versionCode=357013([[:space:]]|$)' results/stock-version.txt
+          adb install -r -g installer.apk
+          adb shell appops set "$installer" REQUEST_INSTALL_PACKAGES allow
+          adb shell appops set "$installer" MANAGE_EXTERNAL_STORAGE allow
+          adb shell dumpsys deviceidle whitelist +"$installer"
+          adb shell am start -W -n "$installer/app.revenge.manager.ui.activity.MainActivity"
+          python3 .github/scripts/ui.py install installed
+          adb shell dumpsys package "$candidate" | grep -E 'version(Name|Code)' > results/dragoncord-version.txt
+          grep -qE 'versionCode=357013([[:space:]]|$)' results/dragoncord-version.txt
+          adb shell am force-stop "$installer"
+          for attempt in 1 2; do
+            adb shell am force-stop "$candidate"
+            adb logcat -c
+            adb shell monkey -p "$candidate" -c android.intent.category.LAUNCHER 1
+            ready=false
+            for wait in $(seq 1 45); do
+              adb logcat -d > "results/launch-$attempt.txt"
+              if grep -Fq 'DragonCord is ready!' "results/launch-$attempt.txt"; then ready=true; break; fi
+              sleep 2
+            done
+            test "$ready" = true
+            before=$(adb shell pidof "$candidate" | tr -d '\r')
+            test -n "$before"
+            adb shell input keyevent KEYCODE_HOME
+            sleep 10
+            adb shell monkey -p "$candidate" -c android.intent.category.LAUNCHER 1
+            sleep 10
+            after=$(adb shell pidof "$candidate" | tr -d '\r')
+            test "$after" = "$before"
+            adb logcat -d --pid="$after" > "results/launch-$attempt-process.txt"
+            if grep -Eiq 'FATAL EXCEPTION|Failed to load DragonCord!' "results/launch-$attempt-process.txt"; then exit 1; fi
+            python3 .github/scripts/ui.py shot "signed-out-boot-$attempt"
+          done
+          grep -qE '"GET /pinned/dragoncord\.v(98|99)\.hbc HTTP/1\.[01]" 200' results/http.log
+          printf '%s\n' 'PASS: signed-out host launched downloaded production candidate twice, same PID after background/resume, no account/call tested.'
+          BOOT
+      - name: Boot production candidate without authentication in Android emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 8G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash /tmp/dragoncord-voice-boot.sh
+      - name: Save disposable QA evidence only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: DragonCord-Android-voice-emulator-evidence-e6d46e11
+          path: results/
+          if-no-files-found: ignore
+          retention-days: 5
