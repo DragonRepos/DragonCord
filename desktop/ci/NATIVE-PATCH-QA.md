@@ -27,11 +27,12 @@ after removal. HTTPS in this harness is intercepted entirely locally;
 neither real Discord content nor existing credentials are involved.
 The original CJS entry, relative loading, sandboxed preload, identity,
 login/other-origin exclusion, actual controls/scoped CSS, and original
-file bytes must stay correct. For both fixture channels it runs the exact
-prior Alpha 5 payload, saves a local appearance preference, updates to rev. 2,
-checks settings-only placement in contemporary and legacy User Settings DOMs,
-checks restoration and keyboard behavior, and restarts the same disposable
-profile. It rejects server settings and ambiguous/unknown layouts. The current
+file bytes must stay correct. It runs exact Alpha 6 (Stable fixture) and
+Alpha 5 (Canary fixture) payloads, saves local appearance preferences and
+updates to rev. 3. It tests settings-only placement in contemporary and legacy
+User Settings DOMs, 1000px and 565px layouts, dashboard navigation, live preview,
+profiles, effect search, motion settings, recovery/undo, focus and a disposable
+profile restart. It rejects server settings and ambiguous/unknown layouts. The current
 modal class grouping was cross-checked against the vendor's public stylesheet;
 these fixture DOMs are not authenticated Discord sessions.
 

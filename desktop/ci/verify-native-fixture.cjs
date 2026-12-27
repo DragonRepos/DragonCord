@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
-const { createFixture, snapshotPathTree, fileHash, installAlpha5Fixture } = require("../test/native-patch-fixture.cjs");
+const { createFixture, snapshotPathTree, fileHash, installAlpha5Fixture, installAlpha6Fixture } = require("../test/native-patch-fixture.cjs");
 
 const ELECTRON_VERSION = require("../package.json").devDependencies.electron;
 const HOST_PRELOAD = 'require("electron").contextBridge.exposeInMainWorld("fixtureOriginalPreloader", { marker: "original-sandboxed-preload" });';
@@ -87,6 +87,17 @@ app.whenReady().then(async () => {
         })()`);
         if (old?.palette !== "eclipse" || old?.smooth !== true) throw new Error("Could not save legacy Alpha 5 visual preferences");
         checks.push("exact Alpha 5 payload saved local settings");
+    } else if (mode === "alpha6") {
+        await addLayout("modern");
+        await eventually(`!!document.querySelector('#dc-native-settings-button')`, "Alpha 6 native settings entry");
+        await openCenter();
+        const old = await exec(`(() => {
+            document.querySelector('[data-dc-native-option="palette"][value="eclipse"]').click();
+            document.querySelector('[data-dc-native-option="smooth"]').click();
+            return JSON.parse(localStorage.getItem('dragoncord.native.appearance.v1'));
+        })()`);
+        if (old?.palette !== "eclipse" || old?.smooth !== true) throw new Error("Could not save legacy Alpha 6 preferences");
+        checks.push("exact Alpha 6 payload saved local settings");
     } else if (mode === "current") {
         await eventually(`document.documentElement.dataset.dcNativePalette === ${JSON.stringify(persisted)}`, "isolated saved/latest preference active");
         if (!(await exec(uiAbsent))) throw new Error("A floating entry was rendered in channels");
@@ -115,7 +126,7 @@ app.whenReady().then(async () => {
                   title: document.activeElement?.id, expanded: nav.getAttribute('aria-expanded'), nativeHidden: !(${nativeVisible}),
                   closeVisible: !!document.querySelector('[data-fixture-close]').getClientRects().length,
                   neutralLabel: panel.querySelector('h1')?.textContent, hasMark: !!panel.querySelector('.dc-native-logo svg path'),
-                  controls: panel.querySelectorAll('[role=switch]').length, palette: active?.value };
+                  controls: panel.querySelectorAll('[data-dc-native-option][role=switch]').length, palette: active?.value };
             })()`);
             if (!shown.shown || !shown.inSettings || shown.title !== 'dc-native-title' || shown.expanded !== 'true' ||
                 !shown.nativeHidden || !shown.closeVisible || !shown.heroVisible || shown.buttonAppearance !== 'none' || !shown.hasMark || shown.neutralLabel !== 'DragonCord' || shown.controls !== 4) {
@@ -123,13 +134,53 @@ app.whenReady().then(async () => {
             }
             if (kind === "legacy" && shown.palette !== persisted) throw new Error("Appearance preference lost after patch update/restart");
             if (kind === "modern") {
+                const tab = key => exec(`document.querySelector('[data-dc-native-route="${key}"]').click()`);
+                const activePage = key => `document.querySelector('[data-dc-native-route="${key}"]').getAttribute('aria-current') === 'page' &&
+                  document.querySelector('[data-dc-native-page="${key}"]').getClientRects().length > 0`;
+                await exec(`document.querySelector('.dc-native-primary').click()`);
+                await eventually(activePage("studio") + " && document.activeElement?.textContent === 'DragonUI Studio'", "home opens and focuses DragonUI");
                 const readGrid = `getComputedStyle(document.querySelector('.dc-native-grid')).gridTemplateColumns.split(' ').length`;
                 win.setContentSize(1000, 780);
-                await eventually(readGrid + " === 2", "native control center has two columns at desktop width");
+                await eventually(readGrid + " === 2", "native studio has two columns at desktop width");
                 win.setContentSize(565, 760);
-                await eventually(readGrid + " === 1", "native control center reflows at small width");
+                await eventually(readGrid + " === 1 && document.getElementById('dragoncord-native-addon').scrollWidth <= document.getElementById('dragoncord-native-addon').clientWidth + 1", "native studio reflows without horizontal overflow");
                 win.setContentSize(1000, 780);
-                await eventually(readGrid + " === 2", "native control center restores two columns");
+                await eventually(readGrid + " === 2", "native studio restores two columns");
+                await exec(`document.querySelector('[data-dc-native-option="palette"][value="eclipse"]').click();
+                    const motion = document.querySelector('input[data-dc-native-motion]'); if (motion.checked) motion.click()`);
+                await eventually(`document.getElementById('dragoncord-native-addon').dataset.dcNativeSkin === 'eclipse'
+                  && document.documentElement.dataset.dcNativePalette === 'eclipse'
+                  && document.getElementById('dragoncord-native-addon').dataset.dcNativeMotion === 'off'
+                  && getComputedStyle(document.querySelector('[data-dc-native-page="studio"]')).animationName === 'none'`, "live theme mock and motion preference");
+                await tab("home");
+                await exec(`document.querySelector('[data-dc-native-profile="focus"]').click()`);
+                await eventually(`document.querySelector('[data-dc-native-profile="focus"]').getAttribute('aria-pressed') === 'true'
+                    && document.documentElement.dataset.dcNativePalette === 'glacier'
+                    && !document.documentElement.hasAttribute('data-dc-native-media')`, "focus preset and no hidden attachments");
+                const snapshot = await exec(`localStorage.getItem('dragoncord.native.appearance.v1')`);
+                await tab("effects");
+                await exec(`const search = document.querySelector('#dragoncord-native-addon input[type=search]');
+                    search.value = 'nitro'; search.dispatchEvent(new Event('input',{bubbles:true}));`);
+                const visibleEffects = `[...document.querySelectorAll('.dc-native-effect-tile')].filter(row => row.getClientRects().length).length`;
+                await eventually(`document.querySelector('.dc-native-filter-count').textContent === '1 efecto visible'
+                    && ${visibleEffects} === 1
+                    && document.querySelector('[data-dc-native-option="promo"]').closest('label').getClientRects().length > 0`, "effects filter by plugin name");
+                await exec(`document.querySelector('.dc-native-filter-toggle').click();
+                    document.querySelector('[data-dc-native-option="promo"]').click()`);
+                await eventually(`document.querySelector('.dc-native-empty').getClientRects().length > 0
+                    && ${visibleEffects} === 0 && !document.documentElement.hasAttribute('data-dc-native-promo')`, "active-only filter and empty state after disabling");
+                await tab("recovery");
+                await exec(`document.querySelector('.dc-native-undo').click()`);
+                await eventually(`localStorage.getItem('dragoncord.native.appearance.v1') === ${JSON.stringify(snapshot)}`, "undo restores only the previous preferences");
+                await exec(`document.querySelector('.dc-native-restore').click()`);
+                await eventually(`document.documentElement.dataset.dcNativePalette === 'original' && !document.documentElement.hasAttribute('data-dc-native-smooth')`, "restore stock visuals");
+                await exec(`document.querySelector('.dc-native-undo').click()`);
+                await eventually(`localStorage.getItem('dragoncord.native.appearance.v1') === ${JSON.stringify(snapshot)}`, "restore is reversible");
+                await exec(`document.querySelector('.dc-native-back').click()`);
+                await eventually(`document.getElementById('dragoncord-native-addon').hidden && ${nativeVisible}
+                    && document.activeElement?.id === 'dc-native-settings-button'`, "back restores pane and focus");
+                await openCenter();
+                await eventually(activePage("home"), "closing and reopening returns to the dashboard");
             }
             await exec(`document.querySelector('[data-fixture-tab]').click()`);
             if (!(await exec(`document.querySelector('#dragoncord-native-addon').hidden && ${nativeVisible}`))) throw new Error("Host settings not restored by native nav click");
@@ -169,7 +220,7 @@ app.whenReady().then(async () => {
         })()`);
         await eventually(`document.querySelectorAll('#dc-native-settings-button').length === 1 && document.getElementById('dragoncord-native-addon')?.hidden && ${nativeVisible}`, "native settings rerender restores host view without duplicate entries");
         await openCenter();
-        checks.push("settings only: legacy and modern, native nav and Escape, four visual effects and persisted palette, no server entry");
+        checks.push("settings only: dashboard, studio preview, profiles, filter, reversible visuals, keyboard focus, legacy and modern, persisted palette");
     } else {
         await addLayout("modern");
         await new Promise(resolve => setTimeout(resolve, 550));
@@ -293,11 +344,12 @@ async function main() {
             const candidate = (await manager.scan()).find(item => item.channel === channel);
             assert.equal(candidate.status, "ready", `${channel} fixture missing: ${JSON.stringify(candidate)}`);
             assert.equal(candidate.version, version);
-            await installAlpha5Fixture(host);
+            const prior = channel === "stable" ? "alpha6" : "alpha5";
+            await (prior === "alpha6" ? installAlpha6Fixture : installAlpha5Fixture)(host);
             assert.equal((await manager.scan()).find(item => item.channel === channel).updateAvailable, true);
-            await launchFixture(exe, f.root, channel + "-alpha5", channel, "alpha5", { profile });
+            await launchFixture(exe, f.root, channel + "-" + prior, channel, prior, { profile });
             await manager.upgrade({ channel, version });
-            assert.equal((await manager.scan()).find(item => item.channel === channel).payloadRevision, 2);
+            assert.equal((await manager.scan()).find(item => item.channel === channel).payloadRevision, 3);
             const patched = await launchFixture(exe, f.root, channel + "-patched", channel, "current", { profile, persisted: "eclipse" });
             await launchFixture(exe, f.root, channel + "-restarted", channel, "current", { profile, persisted: "glacier" });
             assert.equal(patched.mainMetadata.name, vanilla.mainMetadata.name);
@@ -307,11 +359,11 @@ async function main() {
             assert.equal(await fileHash(host.archive), hash);
             assert.deepEqual(await snapshotPathTree(host.installDir), before);
             await launchFixture(exe, f.root, channel + "-reverted", channel, "none");
-            console.log("Native fixture OK: " + channel + " / stock Electron " + patched.electron + " / settings nav, saved Alpha 5 preferences and restart, existing preload and restored ASAR");
+            console.log("Native fixture OK: " + channel + " / stock Electron " + patched.electron + " / premium settings, saved " + prior + " preferences and restart, existing preload and restored ASAR");
         }
         assert.deepEqual(await snapshotPathTree(f.roamingAppData), oldData);
     } finally { for (const fn of cleanup.reverse()) await fn(); }
 }
 
-module.exports = { HOST_MAIN, HOST_PRELOAD, HOST_SIBLING, launchFixture };
+module.exports = { HOST_MAIN, HOST_PRELOAD, HOST_SIBLING, launchFixture, fixtureSettings };
 if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

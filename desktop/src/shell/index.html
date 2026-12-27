@@ -79,14 +79,12 @@
       <div class="hero">
         <div class="hero-grid" aria-hidden="true"></div>
         <div class="hero-content">
-          <div class="hero-badge"><span aria-hidden="true"></span> GENESIS DESKTOP</div>
-          <h1 id="home-heading">Tu centro de mando.</h1>
-          <p>Configura DragonCord dentro de Discord normal o Canary. La vista web integrada sigue disponible como alternativa.</p>
+          <div class="hero-badge"><span aria-hidden="true"></span> GENESIS / WINDOWS</div>
+          <h1 id="home-heading">Tu Discord.<br>Tu identidad.</h1>
+          <p>Abre DragonCord en los ajustes de tu Discord de escritorio o usa el espacio web separado.</p>
           <div class="hero-buttons">
-            <button type="button" class="primary-button" data-nav="system">Configurar Discord nativo <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
-            <button type="button" class="outline-button" data-nav="chat">Alternativa web</button>
-            <button type="button" class="outline-button" data-nav="studio"><svg aria-hidden="true"><use href="#i-studio"/></svg> Personalizar</button>
-            <button type="button" class="outline-button" data-nav="plugins"><svg aria-hidden="true"><use href="#i-plugin"/></svg> DragonStore</button>
+            <button type="button" class="primary-button" data-nav="system" data-nav-target="native-patch-card">Configurar Discord nativo <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button type="button" class="outline-button" data-nav="studio"><svg aria-hidden="true"><use href="#i-studio"/></svg> DragonUI Studio</button>
           </div>
         </div>
         <div class="hero-art" aria-hidden="true">
@@ -99,7 +97,7 @@
       <div class="entry-grid">
         <button class="entry-card" data-nav="chat" type="button">
           <span class="entry-icon"><svg aria-hidden="true"><use href="#i-chat"/></svg></span>
-          <span><strong>DragonChat</strong><small>Tus mensajes y servidores</small></span>
+          <span><strong>Discord Web</strong><small>Mensajes y servidores en una sesión separada</small></span>
           <svg class="entry-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
         </button>
         <button class="entry-card" data-nav="voice" type="button">
@@ -284,13 +282,22 @@
       </nav>
       <div class="system-grid">
         <section class="local-card themes-card" id="native-patch-card" aria-labelledby="native-patch-heading" tabindex="-1">
-          <p class="eyebrow">NATIVO / WINDOWS</p><h2 id="native-patch-heading">DragonCord dentro de Discord</h2>
-          <p class="system-copy">Detecta Discord normal y Canary en este perfil. Elige un canal y cierra su aplicación, también desde la bandeja del sistema, antes de aplicar o retirar.</p>
-          <p class="system-copy">Tras aplicar o actualizar el parche, abre Discord y entra en Ajustes de usuario (⚙) → DragonCord.</p>
-          <p class="system-copy">Complemento no oficial para el cliente Electron clásico. Discord restringe las modificaciones de su cliente. Se conserva el archivo original; ni tu sesión ni el otro canal se modifican.</p>
-          <button type="button" class="outline-button" id="native-patch-scan">Detectar instalaciones</button>
+          <header class="native-setup-head">
+            <div class="native-setup-title">
+              <img src="/dragoncord.png" alt="">
+              <div><p class="eyebrow">NATIVO / WINDOWS</p><h2 id="native-patch-heading">DragonCord dentro de Discord</h2>
+              <p class="system-copy">Un centro de control integrado en Discord normal o Canary compatible.</p></div>
+            </div>
+            <button type="button" class="outline-button" id="native-patch-scan"><svg aria-hidden="true"><use href="#i-refresh"/></svg> Detectar instalaciones</button>
+          </header>
+          <ol class="native-setup-steps" aria-label="Pasos para usar DragonCord nativo">
+            <li><span>01</span><div><strong>Detecta tu canal</strong><small>Discord normal y Canary se comprueban por separado.</small></div></li>
+            <li><span>02</span><div><strong>Cierra y aplica</strong><small>Sal desde la bandeja y elige «Aplicar» o «Actualizar».</small></div></li>
+            <li><span>03</span><div><strong>Abre tus ajustes</strong><small>En Discord: Ajustes de usuario → DragonCord.</small></div></li>
+          </ol>
           <p id="native-patch-feedback" class="feedback" aria-live="polite"></p>
           <div class="system-grid" id="native-patch-list"></div>
+          <p class="system-copy native-setup-note">Complemento no oficial para el cliente Electron clásico. Discord restringe las modificaciones de su cliente. Se conserva el archivo original y tu sesión, y no se modifica el otro canal.</p>
         </section>
         <section class="local-card themes-card" id="themes-card" aria-labelledby="themes-heading" tabindex="-1">
           <p class="eyebrow">01 / APARIENCIA</p><h2 id="themes-heading">DragonThemes</h2>

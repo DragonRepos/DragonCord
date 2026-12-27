@@ -101,3 +101,40 @@
 #plugin-cat { position:absolute;top:0;left:0;transform:translate(15px,15px);display:block;text-shadow:0 0 8px var(--accent);font-size:21px;transition:transform 420ms ease-out; }
 
 #update-progress { width: 100%; accent-color: var(--accent); }
+
+#native-patch-card {
+  padding: clamp(14px, 2.4vw, 23px);
+  border-color: color-mix(in srgb,var(--accent) 48%,var(--border));
+  background: radial-gradient(ellipse at 94% 0%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 60%),
+    color-mix(in srgb,var(--surface) 78%,var(--background));
+}
+#native-patch-card:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.native-setup-head, .native-channel-head {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:9px;
+}
+.native-setup-title { min-width:0; display:flex; align-items:center; gap:12px; }
+.native-setup-title img { width:48px; height:48px; flex:none; border-radius:12px; border:1px solid var(--border); }
+.native-setup-title .system-copy { margin-bottom:0; font-size:12px; }
+.native-setup-steps {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:8px;
+  list-style:none; margin:13px 0 0; padding:0;
+}
+.native-setup-steps li {
+  display:flex; align-items:flex-start; min-width:0; gap:8px; padding:9px;
+  background:var(--background); border:1px solid var(--border); border-radius:10px;
+}
+.native-setup-steps li > span, .native-version {
+  color:var(--accent); font:700 10px/1.35 Consolas,monospace; letter-spacing:.06em;
+}
+.native-setup-steps li > div { min-width:0; display:grid; gap:3px; }
+.native-setup-steps strong { font-size:12px; }
+.native-setup-steps small { color:var(--muted); font-size:11px; }
+#native-patch-list .native-channel { background:var(--background); }
+.native-channel h3 { font-size:16px; }
+.native-channel-status {
+  min-width:0; width:fit-content; margin:7px 0; padding:3px 8px; border-radius:6px; border:1px solid var(--border);
+  color:var(--muted); background:var(--surface); font-size:11px;
+}
+.native-channel-status[data-native-status=patched] { color:#b0efda; border-color:#356954; background:#142e2d; }
+.native-channel-status[data-native-status=conflict] { color:#ffdaa4; border-color:#785c39; background:#2b231c; }
+.native-setup-note { margin:9px 0 0; }

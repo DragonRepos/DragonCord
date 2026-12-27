@@ -131,10 +131,18 @@ module.exports = async function runSelfTest(env, verifyHost = false) {
     return checks;
   }
   assert.equal(await evalLocal("typeof require"), "undefined");
-  assert.equal(await evalLocal("document.querySelector('#home-heading').textContent"), "Tu centro de mando.");
+  assert.equal(await evalLocal("document.querySelector('#home-heading').innerText.trim().split(/\\s+/).join(' ')"), "Tu Discord. Tu identidad.");
   assert.equal(await evalLocal("Boolean(document.querySelector('meta[name=viewport]'))"), true);
   checks.push("local DragonHome visible; sandboxed node API absent");
   await capture("home");
+  await clickLocal('[data-nav-target="native-patch-card"]');
+  await eventually(() => evalLocal("!document.querySelector('#system-panel').hidden && document.activeElement?.id === 'native-patch-card'"),
+    "native setup action did not reach and focus its visible card");
+  await eventually(() => evalLocal("document.querySelectorAll('#native-patch-list .native-channel').length === 2"),
+    "native integration card did not render both isolated test channels");
+  assert.equal(await evalLocal("document.querySelectorAll('#native-patch-list button').length"), 0,
+    "smoke mode must not offer any patch operation");
+  checks.push("home shortcut reaches the native integration manager; smoke mode exposes no write action");
   // Navigate through the same buttons people use, not a bypassed renderer harness.
   await evalLocal("document.querySelector('.dock-link[data-nav=studio]').click()");
   await eventually(() => evalLocal("!document.querySelector('#studio-panel').hidden"), "DragonUI Studio did not open");

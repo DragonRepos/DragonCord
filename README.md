@@ -25,7 +25,7 @@ DragonCord is an experimental, unofficial customization project. The Android and
 
 | Platform | Experience |
 | :--- | :--- |
-| Windows x64 | Standalone DragonCord workspace with the real Discord web client in an isolated view. The existing Discord app is not patched or replaced. |
+| Windows x64 | Standalone workspace with Discord Web in an isolated view, plus an optional [DragonCord page inside User Settings](desktop/NATIVE-PATCH.md) on compatible Discord Stable/Canary installations. |
 | Android | DragonCord Installer creates a separate customized Discord installation. DragonUI Genesis, themes, fonts and the inherited mobile plugin framework are delivered through a signed bundle. |
 
 Genesis includes DragonHome, DragonDock, DragonChat, DragonProfiles, DragonVoice, DragonBoot and DragonUI Studio. The available features differ by platform. **DragonStore for Windows** lists the entire Android catalog and enables explicitly ported desktop adaptations; Android plugin code itself does not run in the desktop workspace. The original Discord interfaces handle authentication, messages and voice. See the [desktop compatibility guide](desktop/MOBILE-PARITY.md).
@@ -41,7 +41,9 @@ Open the [Releases page](https://github.com/DragonRepos/DragonCord/releases) and
 - Compare the download's SHA-256 with the release's `SHA256SUMS.txt`. Windows alpha builds may be unsigned; a checksum is not an Authenticode signature. Do not disable Windows security protections.
 - Sign in directly on Discord's official web page inside the app, if you choose to. DragonCord does not ask for your Discord token, import your installed Discord session, or replace your existing Discord installation.
 
-This Windows preview uses Discord's web functionality. Voice and video depend on the web client's support and permissions; screen sharing is not included. DragonStore’s local plugin adaptations, DragonThemes, fonts, DragonBoost, DragonGuard, and DragonRecovery are separate from Android’s runtime. The optional local Organizer adds drafts, reminders, message labels, snippets, status-copy presets and world clocks without accessing Discord account or message data.
+**Desktop app integration:** Open DragonCord → Centro → Discord nativo, detect the target channel, exit Discord entirely and choose Apply or Update. Open Discord → User Settings → DragonCord. The new native console has visual profiles, a palette studio with a local preview, four visual effects and recovery. No change is made to your official installation unless you explicitly apply the optional integration. After Discord updates, reapplying may be necessary if the new version is compatible.
+
+**Standalone Web workspace:** Voice and video depend on the web client's support and permissions; screen sharing is not included. The local DragonStore adaptations and Organizer are for this workspace; they do not automatically run inside native Discord or Android.
 
 ### Android
 

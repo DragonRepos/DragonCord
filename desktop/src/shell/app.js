@@ -177,9 +177,10 @@ async function run(action) {
 }
 
 for (const el of document.querySelectorAll("[data-nav]")) {
-  el.addEventListener("click", () => {
+  el.addEventListener("click", async () => {
     addBookmark = false;
-    void run(api.navigate(el.dataset.nav));
+    const state = await run(api.navigate(el.dataset.nav));
+    if (state?.active === el.dataset.nav && el.dataset.navTarget) byId(el.dataset.navTarget)?.focus();
   });
 }
 window.addEventListener("keydown", event => {

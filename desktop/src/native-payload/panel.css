@@ -1,120 +1,323 @@
-/* Local UI; host rules are limited to the exact owned active pane and existing visual opt-ins. */
+/* This console owns its UI and the one verified settings pane it temporarily hides. */
 [data-dc-native-hide-host-settings="true"] { display: none !important; }
 #dc-native-settings-button {
   appearance: none !important; display: flex !important; align-items: center !important; gap: 9px;
-  width: 100% !important; min-height: 36px !important; box-sizing: border-box !important;
+  width: 100% !important; min-height: 40px !important; box-sizing: border-box !important;
   margin: 3px 0 8px !important; padding: 6px 10px !important; text-align: start !important;
-  border: 1px solid transparent !important; border-radius: 8px !important;
+  border: 1px solid transparent !important; border-radius: 9px !important;
   background: transparent !important; color: var(--text-normal, #eaf3ff) !important;
   font: 700 14px/1.3 "Segoe UI", system-ui, sans-serif !important; cursor: pointer !important;
 }
-#dc-native-settings-button svg { width: 20px; height: 20px; flex: none; }
+#dc-native-settings-button svg { width: 21px; height: 21px; flex: none; }
 #dc-native-settings-button:hover { background: #3279ff20 !important; }
-#dc-native-settings-button[aria-expanded="true"] { color: #eaf3ff !important; background: #182b47 !important; border-color: #376aac !important; }
+#dc-native-settings-button[aria-expanded="true"] {
+  color: #eaf3ff !important; background: #182b47 !important; border-color: #376aac !important;
+  box-shadow: inset 2px 0 #83b9ff;
+}
 #dc-native-settings-button:focus-visible { outline: 2px solid #8abeff !important; outline-offset: -2px; }
-#dragoncord-native-addon[hidden] { display: none !important; }
+
+#dragoncord-native-addon[hidden], #dragoncord-native-addon [hidden],
+#dragoncord-native-addon .dc-native-tile[hidden] { display: none !important; }
 #dragoncord-native-addon:not([hidden]) {
   display: block !important; box-sizing: border-box; position: relative; flex: 1 1 0;
-  width: 100%; max-width: 930px; min-width: 0; min-height: 0; margin-inline: auto;
-  max-height: 100%; overflow: auto; overscroll-behavior: contain;
-  padding: clamp(16px, 3vw, 36px); color: var(--dc-text) !important;
+  width: 100%; max-width: 1152px; min-width: 0; min-height: 0; margin-inline: auto;
+  max-height: 100%; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  padding: clamp(12px, 2.5vw, 28px); color: var(--dc-text) !important;
   font: 14px/1.5 "Segoe UI", system-ui, sans-serif !important;
-  color-scheme: dark; isolation: isolate;
-  --dc-bg: #0c1220; --dc-panel: #111d30; --dc-tile: #142239; --dc-line: #2a4268;
-  --dc-text: #f0f6ff; --dc-muted: #a9bedb; --dc-accent: #8abfff; --dc-strong: #438dff;
+  color-scheme: dark; isolation: isolate; container-type: inline-size;
+  --dc-bg: #090f1a; --dc-panel: #111a2b; --dc-tile: #141f33; --dc-line: #2e4162;
+  --dc-text: #f0f5ff; --dc-muted: #a9bad4; --dc-accent: #8cbfff; --dc-blue: #428bff;
+  --dc-mono: "Cascadia Mono", Consolas, monospace;
+  --dc-ease: cubic-bezier(.19,.7,.25,1);
 }
 #dragoncord-native-addon *, #dragoncord-native-addon *::before { box-sizing: border-box; }
-#dragoncord-native-addon h1, #dragoncord-native-addon h2, #dragoncord-native-addon p { margin: 0 !important; color: inherit; }
-#dragoncord-native-addon h1 { font: 800 clamp(29px, 5vw, 46px)/1.1 "Segoe UI", system-ui, sans-serif !important; letter-spacing: -.035em; }
-#dragoncord-native-addon h2 { font: 750 19px/1.3 "Segoe UI", system-ui, sans-serif !important; }
-#dragoncord-native-addon h1:focus-visible { outline: 2px solid var(--dc-accent); outline-offset: 4px; }
+#dragoncord-native-addon :is(h1,h2,h3,p) { margin: 0 !important; color: inherit; }
+#dragoncord-native-addon h1 {
+  font: 780 clamp(35px, 8cqi, 67px)/.98 "Segoe UI", system-ui, sans-serif !important;
+  letter-spacing: -.066em; overflow-wrap: anywhere;
+}
+#dragoncord-native-addon h2 { font: 750 24px/1.16 "Segoe UI", system-ui, sans-serif !important; letter-spacing: -.03em; overflow-wrap: anywhere; }
+#dragoncord-native-addon h3 { font: 720 17px/1.25 "Segoe UI", system-ui, sans-serif !important; letter-spacing: -.012em; }
+#dragoncord-native-addon :is(button,input,h1,h2):focus-visible {
+  outline: 2px solid var(--dc-accent) !important; outline-offset: 3px;
+}
+#dragoncord-native-addon .dc-native-stage { display: grid; min-width: 0; gap: 15px; }
+#dragoncord-native-addon .dc-native-mast {
+  min-width: 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 7px;
+  padding-inline: 3px;
+}
+#dragoncord-native-addon .dc-native-signature { display: inline-flex; align-items: center; gap: 7px; color: var(--dc-text); font-size: 15px; letter-spacing: -.025em; }
+#dragoncord-native-addon .dc-native-signature svg { width: 25px; height: 25px; }
+#dragoncord-native-addon :is(.dc-native-edition,.dc-native-build,.dc-native-label,.dc-native-coordinate) {
+  font: 700 10px/1.25 var(--dc-mono) !important; letter-spacing: .09em; color: var(--dc-muted) !important;
+}
+#dragoncord-native-addon .dc-native-rail {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px;
+  background: #090f19; border: 1px solid var(--dc-line); border-radius: 12px;
+}
+#dragoncord-native-addon :is(.dc-native-button,.dc-native-route,.dc-native-profile) {
+  appearance: none !important; box-shadow: none; margin: 0 !important;
+  font: 680 13px/1.32 "Segoe UI", system-ui, sans-serif !important; color: var(--dc-text) !important;
+  min-height: 40px; min-width: 0;
+  display: inline-flex !important; align-items: center !important; justify-content: center; gap: 7px;
+  padding: 8px 11px !important; border: 1px solid var(--dc-line) !important; border-radius: 9px !important;
+  background: var(--dc-tile) !important; cursor: pointer !important; text-align: start;
+  transition: background-color 155ms var(--dc-ease), border-color 155ms var(--dc-ease), color 155ms var(--dc-ease), transform 155ms var(--dc-ease);
+  overflow-wrap: anywhere;
+}
+#dragoncord-native-addon .dc-native-route { background: transparent !important; border-color: transparent !important; color: var(--dc-muted) !important; }
+#dragoncord-native-addon :is(.dc-native-route[aria-current="page"],.dc-native-filter-toggle[aria-pressed="true"]) {
+  border-color: #4b6c9a !important; background: #1b2c47 !important; color: #f5f8ff !important;
+}
+#dragoncord-native-addon :is(.dc-native-button,.dc-native-profile,.dc-native-route):hover:not(:disabled) {
+  border-color: var(--dc-accent) !important; color: #f6f9ff !important; background: #1a2a44 !important;
+}
+#dragoncord-native-addon .dc-native-button:disabled { opacity: .56; cursor: not-allowed !important; }
+#dragoncord-native-addon .dc-native-primary {
+  background: #8cbfff !important; border-color: #a9cfff !important; color: #091525 !important;
+  box-shadow: 0 5px 20px #3278ff35; padding: 8px 13px !important;
+}
+#dragoncord-native-addon .dc-native-primary:hover:not(:disabled) { background: #b6d6ff !important; color: #091525 !important; transform: translateY(-1px); }
+#dragoncord-native-addon .dc-native-icon {
+  fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round;
+  width: 17px; height: 17px; flex: none;
+}
+#dragoncord-native-addon .dc-native-route[aria-current="page"] .dc-native-icon { color: var(--dc-accent); }
+
+#dragoncord-native-addon :is(.dc-native-content,.dc-native-page) { min-width: 0; }
+#dragoncord-native-addon .dc-native-page { display: grid; gap: 13px; }
+#dragoncord-native-addon :is(.dc-native-page-head,.dc-native-section-head) { display: grid; gap: 5px; }
+#dragoncord-native-addon .dc-native-page-head { padding: 7px 3px 5px; }
+#dragoncord-native-addon .dc-native-page-head h2 { font-size: clamp(28px, 6cqi, 45px) !important; }
+#dragoncord-native-addon .dc-native-eyebrow {
+  color: var(--dc-accent) !important; font: 700 10px/1.35 var(--dc-mono) !important; letter-spacing: .14em;
+}
+#dragoncord-native-addon .dc-native-muted { color: var(--dc-muted) !important; font: 13px/1.45 "Segoe UI", system-ui, sans-serif; overflow-wrap: anywhere; }
 #dragoncord-native-addon .dc-native-hero {
-  position: relative; display: grid; gap: 17px; overflow: hidden; padding: clamp(18px, 3vw, 30px);
-  border: 1px solid #3a6eb2; border-radius: 19px;
-  background: radial-gradient(ellipse at 95% 0%, #1b3e6ba0, transparent 62%), linear-gradient(150deg,#142440,var(--dc-bg) 75%);
-  box-shadow: inset 0 1px #98bfff30, 0 8px 25px #0005;
+  isolation: isolate; position: relative; overflow: hidden; min-width: 0; min-height: 178px;
+  display: grid; align-items: center;
+  padding: clamp(17px, 4.2cqi, 36px);
+  border: 1px solid #3b659e; border-radius: 18px;
+  background: radial-gradient(ellipse at 86% 28%, #2256b24f, transparent 62%), linear-gradient(128deg,#162641,#0a1427 52%,#09101e);
+  box-shadow: inset 0 1px #98bfff39, 0 10px 24px #0005;
 }
-#dragoncord-native-addon .dc-native-lights { display: flex; align-items: center; gap: 4px; }
-#dragoncord-native-addon .dc-native-lights span { height: 4px; width: 42px; border-radius: 4px; background: var(--dc-strong); box-shadow: 0 0 16px #498bff77; }
-#dragoncord-native-addon .dc-native-lights span:nth-child(2) { width: 12px; background: #81b9ff; }
-#dragoncord-native-addon .dc-native-lights span:nth-child(3) { width: 6px; background: #42638f; }
-#dragoncord-native-addon .dc-native-hero-row { display: flex; align-items: center; flex-wrap: wrap; gap: 15px; }
+#dragoncord-native-addon .dc-native-hero::before {
+  content: ""; pointer-events: none; position: absolute; inset: 0; z-index: -1; opacity: .19;
+  background: linear-gradient(90deg, #639cff55 1px, transparent 1px), linear-gradient(#639cff55 1px, transparent 1px);
+  background-size: 23px 23px; mask-image: linear-gradient(90deg, transparent 12%, black);
+}
+#dragoncord-native-addon .dc-native-hero::after {
+  content: ""; position: absolute; pointer-events: none; inset: 0 auto auto 24px; width: min(32%, 150px); height: 1px;
+  background: linear-gradient(90deg, #8cbfff, #8cbfff00);
+}
+#dragoncord-native-addon .dc-native-hero-copy { position: relative; z-index: 1; display: grid; align-content: center; gap: 8px; }
+#dragoncord-native-addon .dc-native-hero-sub { color: #c6d6ea !important; font-size: 14px; max-width: 32ch; }
+#dragoncord-native-addon .dc-native-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+#dragoncord-native-addon .dc-native-hero-copy .dc-native-actions { margin-top: 6px; }
+#dragoncord-native-addon .dc-native-art {
+  display: none; position: relative; isolation: isolate; place-items: center; min-width: 0; min-height: 0;
+  height: 100%; min-height: 138px; overflow: visible;
+}
+#dragoncord-native-addon .dc-native-ring {
+  position: absolute; width: min(88%, 245px); aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  border: 1px solid #548fdb61; transform: rotate(-28deg);
+}
+#dragoncord-native-addon .dc-native-ring:nth-child(1) { border-style: dashed; opacity: .62; }
+#dragoncord-native-addon .dc-native-ring:nth-child(2) { width: min(75%, 206px); border-right-color: #95cdff; border-bottom-color: #95cdff3d; }
+#dragoncord-native-addon .dc-native-ring:nth-child(3) { width: min(62%, 172px); border-top-color: #91d6ff7c; }
+#dragoncord-native-addon .dc-native-ring:nth-child(2)::after {
+  content:""; position: absolute; inset: 19% auto auto 8%; width: 5px; aspect-ratio: 1;
+  background: #a4d5ff; box-shadow: 0 0 12px #579bff; transform: rotate(45deg);
+}
 #dragoncord-native-addon .dc-native-logo {
-  display: grid; place-items: center; flex: none; width: clamp(56px, 8vw, 75px); aspect-ratio: 1;
-  background: linear-gradient(160deg, #1d3255, #101a2d); border: 1px solid #3a5b88; border-radius: 17px;
+  display: grid; place-items: center; width: min(45%, 124px); aspect-ratio: 1;
+  background: linear-gradient(143deg,#234d8b,#0d1a31 75%); border: 1px solid #578dd4;
+  border-radius: 27%; transform: rotate(-9deg);
+  box-shadow: inset 0 1px #b1dbff4a, 0 12px 30px #040915b3, 0 0 40px #2c70f04b;
 }
-#dragoncord-native-addon .dc-native-logo svg { width: 74%; height: 74%; filter: drop-shadow(0 0 10px #438dff55); }
-#dragoncord-native-addon .dc-native-eyebrow { font-size: 11px; font-weight: 750; letter-spacing: .14em; color: var(--dc-accent); }
-#dragoncord-native-addon .dc-native-hero-sub { margin-top: 5px !important; font-size: 15px; color: var(--dc-accent); font-weight: 650; }
-#dragoncord-native-addon .dc-native-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
-#dragoncord-native-addon .dc-native-tag {
-  display: inline-flex; align-items: center; gap: 7px; border-radius: 100px;
-  padding: 4px 10px; border: 1px solid #37557d; background: #192a44;
-  color: #c1d5ef; font-size: 12px; font-weight: 680;
+#dragoncord-native-addon .dc-native-logo svg { width: 82%; height: 82%; filter: drop-shadow(0 0 6px #448eff66); transform: rotate(9deg); }
+#dragoncord-native-addon .dc-native-coordinate { position: absolute; inset: auto 0 1px auto; color: var(--dc-accent) !important; }
+
+#dragoncord-native-addon :is(.dc-native-summary,.dc-native-profile-list,.dc-native-grid,.dc-native-effect-list) {
+  display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr);
 }
-#dragoncord-native-addon .dc-native-active-tag { color: #a2edcd; background: #123036; border-color: #285851; }
-#dragoncord-native-addon .dc-native-dot { border-radius: 100%; width: 6px; height: 6px; background: #8cebc3; }
-#dragoncord-native-addon .dc-native-summary, #dragoncord-native-addon .dc-native-grid {
-  display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 226px), 1fr));
+#dragoncord-native-addon .dc-native-metric {
+  display: flex; align-items: start; gap: 9px; min-width: 0; padding: 11px;
+  background: var(--dc-panel); border: 1px solid var(--dc-line); border-radius: 13px;
 }
-#dragoncord-native-addon .dc-native-summary { margin-block: 12px; }
-#dragoncord-native-addon .dc-native-metric, #dragoncord-native-addon .dc-native-block {
-  min-width: 0; background: var(--dc-bg); border: 1px solid var(--dc-line); border-radius: 15px;
+#dragoncord-native-addon .dc-native-metric > div { min-width: 0; display: grid; gap: 3px; }
+#dragoncord-native-addon .dc-native-value { font-size: 20px; letter-spacing: -.025em; line-height: 1.12; overflow-wrap: anywhere; }
+#dragoncord-native-addon .dc-native-live {
+  color: #9de8cf; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; line-height: 1.2;
 }
-#dragoncord-native-addon .dc-native-metric { display: grid; gap: 2px; padding: 13px 15px; }
-#dragoncord-native-addon .dc-native-label, #dragoncord-native-addon .dc-native-muted { color: var(--dc-muted) !important; }
-#dragoncord-native-addon .dc-native-value { font-size: 23px; line-height: 1.24; letter-spacing: -.015em; }
-#dragoncord-native-addon .dc-native-block { display: grid; gap: 7px; padding: 15px; margin-block: 12px; }
-#dragoncord-native-addon .dc-native-block .dc-native-grid { margin-block-start: 4px; }
-#dragoncord-native-addon .dc-native-muted { font-size: 13px; overflow-wrap: anywhere; }
+#dragoncord-native-addon .dc-native-live span { flex: none; width: 6px; aspect-ratio: 1; border-radius: 50%; background: #9de8cf; box-shadow: 0 0 10px #9de8cf59; }
+#dragoncord-native-addon .dc-native-iconbox {
+  display: grid; place-items: center; flex: none; width: 31px; height: 31px;
+  color: var(--dc-accent); border-radius: 8px; border: 1px solid #355481; background: #182946;
+}
+#dragoncord-native-addon .dc-native-profiles { display: grid; gap: 10px; padding-block-start: 4px; }
+#dragoncord-native-addon .dc-native-profile {
+  display: grid !important; grid-template-columns: 31px minmax(0, 1fr); align-content: start; gap: 8px !important;
+  justify-content: start; padding: 11px !important; border-radius: 12px !important;
+}
+#dragoncord-native-addon .dc-native-profile[aria-pressed="true"] { border-color: #648bc3 !important; background: #172945 !important; }
+#dragoncord-native-addon .dc-native-profile-text { min-width: 0; display: grid; gap: 4px; }
+#dragoncord-native-addon .dc-native-profile-text strong { font-size: 15px; }
+#dragoncord-native-addon .dc-native-profile-text small { font-size: 12px; }
+#dragoncord-native-addon .dc-native-profile-action {
+  display: flex; align-items: center; gap: 6px; grid-column: 2; color: var(--dc-accent); font-size: 12px;
+}
+#dragoncord-native-addon .dc-native-profile-action svg { width: 14px; height: 14px; }
+
+#dragoncord-native-addon .dc-native-studio-grid { display: grid; align-items: start; gap: 10px; min-width: 0; }
+#dragoncord-native-addon .dc-native-palette { margin: 0 !important; padding: 0 !important; border: 0 !important; min-width: 0; }
+#dragoncord-native-addon .dc-native-palette legend { margin: 0 0 8px !important; padding: 0 !important; color: var(--dc-text); font-size: 14px; font-weight: 690; }
 #dragoncord-native-addon .dc-native-tile {
-  display: flex !important; align-items: center !important; gap: 10px; min-width: 0; min-height: 66px;
-  padding: 11px 12px !important; border: 1px solid var(--dc-line) !important; border-radius: 11px !important;
-  background: var(--dc-tile) !important; color: var(--dc-text) !important; cursor: pointer !important;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  display: flex !important; align-items: center !important; gap: 9px; position: relative;
+  min-width: 0; min-height: 64px; padding: 10px !important; margin: 0 !important;
+  border: 1px solid var(--dc-line) !important; border-radius: 12px !important;
+  background: var(--dc-panel) !important; color: var(--dc-text) !important; cursor: pointer !important;
+  transition: background-color 150ms var(--dc-ease), border-color 150ms var(--dc-ease);
 }
-#dragoncord-native-addon .dc-native-tile:hover, #dragoncord-native-addon .dc-native-tile:has(:checked) { border-color: #528bdb !important; background: #1a2e4c !important; }
-#dragoncord-native-addon .dc-native-tile:focus-within { outline: 2px solid var(--dc-accent) !important; outline-offset: 2px; }
-#dragoncord-native-addon .dc-native-tile-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; line-height: 1.35; }
+#dragoncord-native-addon .dc-native-tile:hover, #dragoncord-native-addon .dc-native-tile:has(:checked) {
+  border-color: #6189c1 !important; background: #17253d !important;
+}
+#dragoncord-native-addon .dc-native-tile:has(:focus-visible) { outline: 2px solid var(--dc-accent) !important; outline-offset: 2px; }
+#dragoncord-native-addon .dc-native-tile-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; line-height: 1.3; overflow-wrap: anywhere; }
 #dragoncord-native-addon .dc-native-tile-text strong { font-weight: 700; }
-#dragoncord-native-addon .dc-native-effect-tile { align-items: flex-start !important; }
-#dragoncord-native-addon .dc-native-swatch { flex: none; width: 30px; height: 35px; border: 1px solid #ffffff50; border-radius: 7px; background: var(--dc-swatch); }
-#dragoncord-native-addon [data-dc-native-skin="genesis"] { --dc-swatch: linear-gradient(150deg,#1d3153 45%,#448cff 45%); }
-#dragoncord-native-addon [data-dc-native-skin="glacier"] { --dc-swatch: linear-gradient(150deg,#1c3b4a 45%,#8edbe9 45%); }
-#dragoncord-native-addon [data-dc-native-skin="eclipse"] { --dc-swatch: linear-gradient(150deg,#372756 45%,#ac8cf4 45%); }
-#dragoncord-native-addon [data-dc-native-skin="original"] { --dc-swatch: linear-gradient(150deg,#212123 45%,#5865f2 45%); }
+#dragoncord-native-addon .dc-native-tile-text small { font-size: 12px; }
+#dragoncord-native-addon .dc-native-palette-tile { flex-wrap: wrap; gap: 7px; }
+#dragoncord-native-addon .dc-native-swatch {
+  position: relative; flex: 1 0 100%; height: 51px; min-width: 0; display: flex; align-items: flex-end; justify-content: flex-end; gap: 4px;
+  padding: 6px; border: 1px solid #c1d9ff40; border-radius: 8px;
+  background: radial-gradient(ellipse at 80% 10%, var(--sample-pulse), transparent 68%), linear-gradient(145deg,var(--sample-surface),var(--sample-bg));
+}
+#dragoncord-native-addon .dc-native-swatch b { position: absolute; inset: 6px auto auto 7px; color: var(--sample-ink); font: 700 9px var(--dc-mono); }
+#dragoncord-native-addon .dc-native-swatch i { width: 11px; aspect-ratio: 1; border-radius: 3px; background: var(--sample-surface); border: 1px solid #fff4; }
+#dragoncord-native-addon .dc-native-swatch i:nth-of-type(2) { background: var(--sample-bg); }
+#dragoncord-native-addon .dc-native-swatch i:nth-of-type(3) { background: var(--sample-ink); }
+#dragoncord-native-addon[data-dc-native-skin="genesis"], #dragoncord-native-addon [data-dc-native-skin="genesis"] {
+  --sample-bg: #141f31; --sample-surface: #182841; --sample-rail: #111b2b; --sample-ink: #85baff; --sample-pulse: #428bff80;
+}
+#dragoncord-native-addon[data-dc-native-skin="glacier"], #dragoncord-native-addon [data-dc-native-skin="glacier"] {
+  --sample-bg: #13242e; --sample-surface: #1d3441; --sample-rail: #131f29; --sample-ink: #8edbe9; --sample-pulse: #58e0e46a;
+}
+#dragoncord-native-addon[data-dc-native-skin="eclipse"], #dragoncord-native-addon [data-dc-native-skin="eclipse"] {
+  --sample-bg: #211b32; --sample-surface: #2f2444; --sample-rail: #1a1628; --sample-ink: #bca3ff; --sample-pulse: #9977ff77;
+}
+#dragoncord-native-addon[data-dc-native-skin="original"], #dragoncord-native-addon [data-dc-native-skin="original"] {
+  --sample-bg: #23242a; --sample-surface: #2b2d36; --sample-rail: #1b1c22; --sample-ink: #b1b8ff; --sample-pulse: #5e67ef77;
+}
+#dragoncord-native-addon .dc-native-demo {
+  min-width: 0; display: grid; gap: 8px; padding: 10px;
+  background: #0c1423; border: 1px solid var(--dc-line); border-radius: 12px;
+}
+#dragoncord-native-addon .dc-native-demo-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px; }
+#dragoncord-native-addon .dc-native-demo-window {
+  display: grid; grid-template-columns: 30px minmax(0,1fr); background: var(--sample-bg);
+  border-radius: 8px; overflow: hidden; border: 1px solid #c1d9ff3a;
+}
+#dragoncord-native-addon .dc-native-demo-rail { display: grid; align-content: start; justify-items: center; gap: 5px; padding-block: 8px; background: var(--sample-rail); }
+#dragoncord-native-addon .dc-native-demo-rail i { width: 15px; aspect-ratio: 1; background: var(--sample-surface); border-radius: 5px; }
+#dragoncord-native-addon .dc-native-demo-rail i:first-child { background: var(--sample-ink); }
+#dragoncord-native-addon .dc-native-demo-body { min-width: 0; }
+#dragoncord-native-addon :is(.dc-native-demo-top,.dc-native-demo-compose) {
+  display: flex; align-items: center; gap: 5px; background: var(--sample-surface); padding: 7px;
+  color: var(--sample-ink); overflow-wrap: anywhere; font-size: 11px;
+}
+#dragoncord-native-addon .dc-native-demo-top svg { width: 13px; height: 13px; }
+#dragoncord-native-addon .dc-native-demo-transcript { display: grid; gap: 9px; padding: 10px 7px; }
+#dragoncord-native-addon .dc-native-demo-line { display: flex; gap: 5px; align-items: start; min-width: 0; }
+#dragoncord-native-addon .dc-native-demo-line i {
+  flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px;
+  background: var(--sample-ink); color: #101725; font: 700 10px var(--dc-mono);
+}
+#dragoncord-native-addon .dc-native-demo-line span { display: grid; min-width: 0; overflow-wrap: anywhere; gap: 2px; font-size: 11px; line-height: 1.25; }
+#dragoncord-native-addon .dc-native-demo-line small { color: #c7d5e7; font-size: 10px; }
+#dragoncord-native-addon .dc-native-demo-compose { justify-content: space-between; color: #d3dded; }
+#dragoncord-native-addon .dc-native-demo-compose svg { width: 12px; height: 12px; color: var(--sample-ink); }
+#dragoncord-native-addon .dc-native-motion { max-width: 100%; }
+
+#dragoncord-native-addon .dc-native-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#dragoncord-native-addon .dc-native-filter {
+  flex: 1 0 min(100%, 210px); display: flex !important; align-items: center; gap: 7px; min-width: 0;
+  background: #0a111f; border: 1px solid var(--dc-line); border-radius: 9px; color: var(--dc-accent);
+  padding: 0 10px; min-height: 40px;
+}
+#dragoncord-native-addon .dc-native-filter:focus-within { outline: 2px solid var(--dc-accent) !important; outline-offset: 2px; }
+#dragoncord-native-addon .dc-native-filter input {
+  appearance: auto !important; display: block; min-width: 0; flex: 1; min-height: 37px;
+  border: 0 !important; outline: 0 !important; box-shadow: none !important; background: none !important;
+  color: var(--dc-text) !important; margin: 0 !important; padding: 0 !important; font: inherit !important;
+}
+#dragoncord-native-addon .dc-native-filter input::placeholder { color: var(--dc-muted); }
+#dragoncord-native-addon .dc-native-effect-tile { align-items: start !important; }
+#dragoncord-native-addon .dc-native-effect-source { color: var(--dc-accent); margin-block-start: 2px; }
+#dragoncord-native-addon .dc-native-empty { padding: 14px; border: 1px dashed var(--dc-line); border-radius: 10px; }
 #dragoncord-native-addon input[type="radio"] {
   appearance: auto !important; margin: 0 !important; width: 17px !important; height: 17px !important;
-  flex: none; accent-color: var(--dc-strong); cursor: pointer;
+  flex: none; accent-color: var(--dc-blue); cursor: pointer;
 }
 #dragoncord-native-addon input[type="checkbox"] {
-  appearance: none !important; position: relative !important; width: 36px !important; height: 21px !important;
-  margin: 2px 0 0 !important; padding: 0 !important; border: 1px solid #607c9f !important;
+  appearance: none !important; position: relative !important; width: 35px !important; height: 21px !important;
+  margin: 1px 0 0 !important; padding: 0 !important; border: 1px solid #607c9f !important;
   border-radius: 20px !important; background: #17243b !important; flex: none; cursor: pointer;
 }
 #dragoncord-native-addon input[type="checkbox"]::before {
   content: ""; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 13px; height: 13px;
-  border-radius: 100%; background: #acbed9; transition: inset-inline-start 140ms ease;
+  border-radius: 50%; background: #acbed9; transition: transform 155ms var(--dc-ease), background-color 155ms var(--dc-ease);
 }
 #dragoncord-native-addon input[type="checkbox"]:checked { background: #3477cb !important; border-color: #82bfff !important; }
-#dragoncord-native-addon input[type="checkbox"]:checked::before { inset-inline-start: 18px; background: #f7fbff; }
-#dragoncord-native-addon .dc-native-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-block-start: 2px; }
-#dragoncord-native-addon button {
-  appearance: none !important;
-  font: 650 13px/1.35 "Segoe UI", system-ui, sans-serif !important; color: var(--dc-text) !important;
-  min-height: 36px !important; padding: 7px 12px !important; cursor: pointer !important;
-  background: var(--dc-tile) !important; border: 1px solid #47668f !important; border-radius: 8px !important;
+#dragoncord-native-addon input[type="checkbox"]:checked::before { transform: translateX(14px); background: #f7fbff; }
+
+#dragoncord-native-addon .dc-native-recovery-card {
+  display: flex; align-items: start; gap: 11px; min-width: 0; padding: 13px;
+  background: var(--dc-panel); border: 1px solid var(--dc-line); border-radius: 12px;
 }
-#dragoncord-native-addon button:hover { border-color: var(--dc-accent) !important; }
-#dragoncord-native-addon button:focus-visible { outline: 2px solid var(--dc-accent) !important; outline-offset: 2px; }
+#dragoncord-native-addon .dc-native-recovery-copy { display: grid; gap: 7px; min-width: 0; }
+#dragoncord-native-addon .dc-native-recovery-note { padding-inline: 3px; }
+#dragoncord-native-addon .dc-native-footer {
+  display: flex; min-width: 0; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  border-top: 1px solid var(--dc-line); margin-top: 2px; padding-block: 9px 2px;
+}
+#dragoncord-native-addon .dc-native-footer p { max-width: 100%; }
+#dragoncord-native-addon .dc-native-back { flex-direction: row-reverse; }
+
+@container (min-width: 356px) {
+  #dragoncord-native-addon .dc-native-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container (min-width: 392px) {
+  #dragoncord-native-addon .dc-native-rail { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  #dragoncord-native-addon :is(.dc-native-summary,.dc-native-profile-list) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container (min-width: 485px) {
+  #dragoncord-native-addon .dc-native-hero { grid-template-columns: minmax(0, 1fr) minmax(0,.84fr); }
+  #dragoncord-native-addon .dc-native-art { display: grid; }
+  #dragoncord-native-addon :is(.dc-native-summary,.dc-native-profile-list) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #dragoncord-native-addon .dc-native-effect-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container (min-width: 640px) {
+  #dragoncord-native-addon .dc-native-stage { gap: 18px; }
+  #dragoncord-native-addon .dc-native-page { gap: 16px; }
+  #dragoncord-native-addon .dc-native-hero { min-height: 224px; }
+  #dragoncord-native-addon .dc-native-studio-grid { grid-template-columns: minmax(0,1.14fr) minmax(0,1fr); gap: 12px; }
+  #dragoncord-native-addon .dc-native-demo { margin-block-start: 28px; }
+  #dragoncord-native-addon .dc-native-metric, #dragoncord-native-addon .dc-native-profile { padding: 13px !important; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  #dragoncord-native-addon:not([hidden]) .dc-native-hero { animation: dc-native-arrive 160ms ease-out both; }
-  @keyframes dc-native-arrive { from { opacity: .7; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  #dragoncord-native-addon[data-dc-native-motion="on"]:not([hidden]) .dc-native-page:not([hidden]) {
+    animation: dc-native-arrive 196ms var(--dc-ease) both;
+  }
+  @keyframes dc-native-arrive { from { opacity: .74; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 }
-@media (prefers-reduced-motion: reduce) { #dragoncord-native-addon * { animation: none !important; transition: none !important; } }
+#dragoncord-native-addon[data-dc-native-motion="off"] *, #dragoncord-native-addon[data-dc-native-motion="off"] *::before { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  #dragoncord-native-addon *, #dragoncord-native-addon *::before { animation: none !important; transition: none !important; }
+}
 @media (forced-colors: active) {
   #dragoncord-native-addon input[type="checkbox"] { appearance: auto !important; width: 18px !important; height: 18px !important; }
   #dragoncord-native-addon input[type="checkbox"]::before { display: none; }
+  #dragoncord-native-addon :is(.dc-native-route[aria-current="page"],.dc-native-profile[aria-pressed="true"],.dc-native-filter-toggle[aria-pressed="true"]) { outline: 1px solid LinkText; outline-offset: -2px; }
 }
 
 html[data-dc-native-palette="genesis"] { --dc-host-bg: #141f31; --dc-host-surface: #182841; --dc-host-rail: #111b2b; --dc-host-accent: #85baff; }

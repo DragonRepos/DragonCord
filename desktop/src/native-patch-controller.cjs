@@ -38,7 +38,7 @@ function installNativePatchActions({ handle, dialog, ownerWindow, enabled }) {
         message: `${CHANNELS[request.channel].label} · versión ${request.version}`,
         detail: removing
           ? "Cierra Discord también desde la bandeja del sistema. Se restaurará el arranque original de este canal verificando sus archivos. Se conservarán tu sesión y tus datos."
-          : (upgrading ? "Se sustituirá únicamente el complemento verificado de Alpha 5 y se conservarán sus preferencias visuales. " : "") +
+          : (upgrading ? "Se sustituirá únicamente el complemento anterior de DragonCord verificado y se conservarán sus preferencias visuales. " : "") +
             "Cierra Discord también desde la bandeja del sistema. DragonCord no es oficial: Discord restringe las modificaciones de su cliente y pueden existir riesgos para tu cuenta o de compatibilidad. Se preservarán el archivo original y tu perfil. No se modificarán otras instalaciones.",
         buttons: ["Cancelar", removing ? "Retirar y restaurar" : upgrading ? "Actualizar parche" : "Aplicar parche"],
         defaultId: 0, cancelId: 0, noLink: true,
