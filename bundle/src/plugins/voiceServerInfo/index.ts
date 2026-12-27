@@ -7,6 +7,7 @@
 import { t, tx } from "@core/i18n";
 import { findAssetId } from "@lib/api/assets";
 import { showToast } from "@lib/ui/toasts";
+import { guardPluginEffect } from "@lib/utils/guardPluginEffect";
 
 import { definePlugin } from "../api";
 import { getStore, subscribe } from "../common";
@@ -34,18 +35,27 @@ export default definePlugin({
             const info = voiceServerInfo();
             return info ? `${info.host}${info.ping != null ? ` · ${info.ping} ms` : ""}` : undefined;
         };
-        cleanup(
-            subscribe("RTC_CONNECTION_STATE", ({ state }) => {
-                if (store.notifyOnConnect && state === "RTC_CONNECTED") setTimeout(() => {
-                    const text = describe();
-                    if (text) showToast(text, findAssetId("ServerIcon"));
-                }, 1500);
-            }),
-            command({
-                name: "voiceserver",
-                description: tx("Show the voice server you're connected to (only you see it)"),
-                run: (_, ctx) => void botMessage(ctx.channel.id, describe() ? `🔊 ${describe()}` : t("You're not connected to a voice channel.")),
-            }),
-        );
+        let pending: ReturnType<typeof setTimeout> | undefined;
+        let active = true;
+        const notify = guardPluginEffect("VoiceServerInfo notification", () => {
+            if (!active || !store.notifyOnConnect) return;
+            const text = describe();
+            if (text) showToast(text, findAssetId("ServerIcon"));
+        });
+        cleanup(() => {
+            active = false;
+            clearTimeout(pending);
+        });
+        if (!active) return;
+        cleanup(subscribe("RTC_CONNECTION_STATE", ({ state }) => {
+            if (!active) return;
+            clearTimeout(pending);
+            if (store.notifyOnConnect && state === "RTC_CONNECTED") pending = setTimeout(notify, 1500);
+        }));
+        cleanup(command({
+            name: "voiceserver",
+            description: tx("Show the voice server you're connected to (only you see it)"),
+            run: (_, ctx) => void botMessage(ctx.channel.id, describe() ? `🔊 ${describe()}` : t("You're not connected to a voice channel.")),
+        }));
     },
 });

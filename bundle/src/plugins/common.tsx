@@ -12,6 +12,7 @@ import { findAssetId } from "@lib/api/assets";
 import { intercept } from "@lib/api/flux";
 import { after } from "@lib/api/patcher";
 import { findInReactTree } from "@lib/utils";
+import { guardPluginEffect } from "@lib/utils/guardPluginEffect";
 import { findByFilePath, findByStoreName } from "@metro";
 import { FluxDispatcher } from "@metro/common";
 import { addSectionRow } from "@ui/settings";
@@ -53,15 +54,17 @@ export function onAction<P extends Record<string, any> = Record<string, any>>(ty
 
 /** Runs after Discord has handled the action */
 export function subscribe(type: string, cb: (payload: any) => void) {
+    let active = true;
+    const run = guardPluginEffect(`${type} listener`, cb);
     const listener = (payload: any) => {
-        try {
-            cb(payload);
-        } catch (e) {
-            console.error(`[DragonCord] ${type} listener failed`, e);
-        }
+        if (active) run(payload);
     };
     FluxDispatcher.subscribe(type, listener);
-    return () => FluxDispatcher.unsubscribe(type, listener);
+    return () => {
+        if (!active) return;
+        active = false;
+        FluxDispatcher.unsubscribe(type, listener);
+    };
 }
 
 /** Dispatches outside the current dispatch, which Flux doesn't allow nesting */

@@ -8,6 +8,7 @@ import { t, tx } from "@core/i18n";
 import { awaitStorage, createMMKVBackend, createStorage, wrapSync } from "@core/vendetta/storage";
 import { findAssetId } from "@lib/api/assets";
 import { showToast } from "@lib/ui/toasts";
+import { guardPluginEffect } from "@lib/utils/guardPluginEffect";
 
 import { definePlugin } from "../api";
 import { subscribe } from "../common";
@@ -31,29 +32,41 @@ export default definePlugin({
         await awaitStorage(lastCall);
         const saved = { ...lastCall };
         let timer: ReturnType<typeof setTimeout> | undefined;
+        let pendingSave: ReturnType<typeof setTimeout> | undefined;
+        let heartbeat: ReturnType<typeof setInterval> | undefined = undefined;
+        let active = true;
+        cleanup(() => {
+            active = false;
+            clearTimeout(timer);
+            clearTimeout(pendingSave);
+            clearInterval(heartbeat);
+        });
+        if (!active) return; // stopped while storage was loading
         if (saved.channelId && saved.at && Date.now() - saved.at < store.rejoinTimeout * 60_000 && !myVoiceChannel()) {
-            timer = setTimeout(() => {
+            timer = setTimeout(guardPluginEffect("VoiceRejoin delayed action", () => {
+                if (!active) return;
                 const channel = getChannel(saved.channelId);
                 if (!channel || myVoiceChannel() || store.applyOnlyToDms && channel.guild_id) return;
                 try {
                     join(saved.channelId!);
                     showToast(t("Rejoined {channel}", { channel: channel.name || t("the call") }), findAssetId("VoiceNormalIcon"));
                 } catch { }
-            }, store.rejoinDelay * 1000);
+            }), store.rejoinDelay * 1000);
         }
         // The call you're in is saved while you're in it, so it's known after a restart
-        const save = () => {
+        const save = guardPluginEffect("VoiceRejoin snapshot", () => {
+            if (!active) return;
             const channelId = myVoiceChannel();
             lastCall.channelId = channelId;
             lastCall.at = channelId ? Date.now() : undefined;
-        };
-        const heartbeat = setInterval(() => myVoiceChannel() && save(), 30_000);
-        cleanup(
-            () => {
-                clearTimeout(timer);
-                clearInterval(heartbeat);
-            },
-            subscribe("VOICE_CHANNEL_SELECT", () => setTimeout(save, 0)),
-        );
+        });
+        heartbeat = setInterval(guardPluginEffect("VoiceRejoin heartbeat", () => {
+            if (active && myVoiceChannel()) save();
+        }), 30_000);
+        cleanup(subscribe("VOICE_CHANNEL_SELECT", () => {
+            if (!active) return;
+            clearTimeout(pendingSave);
+            pendingSave = setTimeout(save, 0);
+        }));
     },
 });

@@ -9,6 +9,7 @@ import { recordPluginStart } from "@core/timings";
 import { awaitStorage, createMMKVBackend, createStorage, wrapSync } from "@core/vendetta/storage";
 import { findAssetId } from "@lib/api/assets";
 import { showToast } from "@lib/ui/toasts";
+import { guardPluginEffect } from "@lib/utils/guardPluginEffect";
 import { createLogger, Logger } from "@lib/utils/logger";
 import { redactSecrets } from "@lib/utils/redact";
 import type { ComponentType } from "react";
@@ -94,15 +95,17 @@ export function definePlugin<S extends SettingsSchema>(def: DragonCordPluginDefi
 export function onSettingChange(store: object, cb: (key: string) => void) {
     const emitter = (store as any)[Symbol.for("vendetta.storage.emitter")];
     if (!emitter) return () => { };
+    let active = true;
+    const run = guardPluginEffect("setting listener", (_event: string, data: { path: string[]; }) => cb(data.path[0]));
     const listener = (_event: string, data: { path: string[]; }) => {
-        try {
-            cb(data.path[0]);
-        } catch (e) {
-            console.error("[DragonCord] setting listener failed", e);
-        }
+        if (active) run(_event, data);
     };
     emitter.on("SET", listener);
-    return () => emitter.off("SET", listener);
+    return () => {
+        if (!active) return;
+        active = false;
+        emitter.off("SET", listener);
+    };
 }
 
 const running = new Map<string, Array<() => unknown>>();
@@ -158,20 +161,17 @@ function pluginLogger(plugin: DragonCordPlugin): Logger {
 }
 
 /** Fills in settings added after the plugin's storage was first created */
-async function loadStore(plugin: DragonCordPlugin) {
-    await awaitStorage(plugin.store);
+async function loadStore(plugin: DragonCordPlugin, store: SettingsValues<any>, stopped: () => boolean) {
+    await awaitStorage(store);
+    if (stopped()) return;
     for (const [key, def] of Object.entries(plugin.settings ?? {})) {
-        const value = (plugin.store as any)[key];
-        if (value === undefined || typeof value !== typeof def.default) (plugin.store as any)[key] = def.default;
+        const value = store[key];
+        if (value === undefined || typeof value !== typeof def.default) store[key] = def.default;
     }
 }
 
 function runCleanup(id: string, fn: () => unknown) {
-    try {
-        fn();
-    } catch (e) {
-        console.error(`[DragonCord] ${id}: cleanup failed`, e);
-    }
+    guardPluginEffect(`${id} cleanup`, fn)();
 }
 
 function runCleanups(id: string) {
@@ -189,20 +189,20 @@ export async function startDragonCordPlugin(plugin: DragonCordPlugin) {
     // Turned off while it was still starting (waiting for its storage or the network): whatever it sets up from then
     // on is undone right away, so nothing keeps running for a plugin that shows as off
     const stopped = () => running.get(plugin.id) !== cleanups;
-    const ctx: PluginContext<any> = {
-        store: plugin.store,
-        logger: pluginLogger(plugin),
-        cleanup: (...fns) => {
-            for (const fn of fns) {
-                if (typeof fn !== "function") continue;
-                if (stopped()) runCleanup(plugin.id, fn);
-                else cleanups.push(fn);
-            }
-        }
-    };
-
     try {
-        await loadStore(plugin);
+        const ctx: PluginContext<any> = {
+            store: plugin.store,
+            logger: pluginLogger(plugin),
+            cleanup: (...fns) => {
+                for (const fn of fns) {
+                    if (typeof fn !== "function") continue;
+                    if (stopped()) runCleanup(plugin.id, fn);
+                    else cleanups.push(fn);
+                }
+            }
+        };
+        await loadStore(plugin, ctx.store, stopped);
+        if (stopped()) return;
         // From after its storage loaded: all plugins load theirs at once, so that wait is shared, not this plugin's
         const started = Date.now();
         await plugin.start(ctx);
@@ -225,15 +225,11 @@ export async function startDragonCordPlugin(plugin: DragonCordPlugin) {
 }
 
 export function stopDragonCordPlugin(plugin: DragonCordPlugin) {
-    try {
-        plugin.stop?.({
-            store: plugin.store,
-            logger: pluginLogger(plugin),
-            cleanup: () => { }
-        });
-    } catch (e) {
-        console.error(`[DragonCord] ${plugin.name}: stop failed`, e);
-    }
+    guardPluginEffect(`${plugin.id} stop`, () => plugin.stop?.({
+        store: plugin.store,
+        logger: pluginLogger(plugin),
+        cleanup: () => { }
+    }))();
     runCleanups(plugin.id);
 }
 
