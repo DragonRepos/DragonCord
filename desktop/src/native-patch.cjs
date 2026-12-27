@@ -25,13 +25,20 @@ const BINARY_CAP = 512 * 1024 * 1024;
 const HEADER_CAP = 8 * 1024 * 1024;
 const MARKER = "dragoncord-native.json";
 const OWNER = "DragonCord.NativeAddOn";
-const PAYLOAD_REVISION = 2;
+const PAYLOAD_REVISION = 3;
 // Exact v2.2.0-alpha.5 shipped bytes. Verification only: never write the legacy payload.
 const LEGACY_REV1 = Object.freeze({
   "bootstrap.cjs": Object.freeze({ bytes: 5776, sha256: "07c79e42366fa6d332446ef9e5a46d4101a1748a91fe6dcfd4b096e3f2fab891" }),
   "panel.js": Object.freeze({ bytes: 7112, sha256: "c94950fca05be426edbb787e5d4d0c3e58245291609972f4ffbe08f826e3ec17" }),
   "panel.css": Object.freeze({ bytes: 5461, sha256: "697e58964d96889737fec7f98f1c38b12b762b300ecd5e0f4d9515b87c3eb9bf" }),
 });
+// Exact v2.2.0-alpha.6 shipped bytes. Verification only: never write the legacy payload.
+const LEGACY_REV2 = Object.freeze({
+  "bootstrap.cjs": Object.freeze({ bytes: 5776, sha256: "e1c3b859f164485d54d293679e6093a8ddd8c38b801c3f6a6d0ff1017f3acadf" }),
+  "panel.js": Object.freeze({ bytes: 21197, sha256: "88aeb4210d314df268e94666ca10a439af9106f4a215b04f0c3a3e22b76bfdc4" }),
+  "panel.css": Object.freeze({ bytes: 11736, sha256: "b6be038a6f2007c96c52697d044534601ca35eea9be6ae5a4d8f1763408bd00c" }),
+});
+const LEGACY_PAYLOADS = new Map([[1, LEGACY_REV1], [2, LEGACY_REV2]]);
 const ORIGINAL = "app.dragoncord-original.asar";
 const PAYLOAD = Object.freeze(["bootstrap.cjs", "panel.js", "panel.css"]);
 const PATCH_FILES = Object.freeze(["package.json", ...PAYLOAD, MARKER]);
@@ -217,9 +224,12 @@ const knownFiles = async spec => new Map([
   ...await Promise.all(PAYLOAD.map(async name => [name, await require("node:fs/promises").readFile(path.join(__dirname, "native-payload", name))])),
 ]);
 const fingerprint = bytes => ({ bytes: bytes.length, sha256: digest(bytes) });
-const knownFingerprints = async (spec, revision) => revision === 1
-  ? new Map([["package.json", fingerprint(Buffer.from(shellSpec(spec)))], ...Object.entries(LEGACY_REV1)])
-  : new Map(Array.from(await knownFiles(spec), ([name, bytes]) => [name, fingerprint(bytes)]));
+const knownFingerprints = async (spec, revision) => {
+  const prior = LEGACY_PAYLOADS.get(revision);
+  return prior
+    ? new Map([["package.json", fingerprint(Buffer.from(shellSpec(spec)))], ...Object.entries(prior)])
+    : new Map(Array.from(await knownFiles(spec), ([name, bytes]) => [name, fingerprint(bytes)]));
+};
 
 function pathsAt(root, version, channel) {
   const versionDir = path.join(root, "app-" + version);
@@ -243,7 +253,7 @@ async function verifiedJournal(info, version, channel) {
   let marker;
   try { marker = JSON.parse(await fsp.readFile(markerFile, "utf8")); }
   catch { throw conflict("El registro existente de DragonCord no es reconocible."); }
-  if (marker?.owner !== OWNER || marker.schema !== 1 || ![1, PAYLOAD_REVISION].includes(marker.payloadRevision) || marker.channel !== channel || marker.version !== version ||
+  if (marker?.owner !== OWNER || marker.schema !== 1 || (marker.payloadRevision !== PAYLOAD_REVISION && !LEGACY_PAYLOADS.has(marker.payloadRevision)) || marker.channel !== channel || marker.version !== version ||
       !marker.original || !Number.isSafeInteger(marker.original.bytes) || marker.original.bytes <= 0 ||
       marker.original.bytes > ARCHIVE_CAP || !SHA.test(marker.original.sha256) || !marker.package) {
     throw conflict("Ya existe una carpeta de arranque ajena o modificada. No se sobrescribirá.");
@@ -477,7 +487,7 @@ function createNativePatchManager({ localAppData = process.env.LOCALAPPDATA, pla
     await requireCurrent(selected);
     await requireClosed(channel);
     let state = await inspect(selected);
-    const legacy = state.marker?.payloadRevision === 1;
+    const legacy = LEGACY_PAYLOADS.has(state.marker?.payloadRevision);
     if (upgrade && !legacy) throw conflict("El parche anterior ya no está presente. Vuelve a detectar la versión activa.");
     if (legacy) {
       if (!upgrade) throw conflict("Usa Actualizar parche para sustituir la revisión anterior.");
@@ -558,7 +568,7 @@ function createNativePatchManager({ localAppData = process.env.LOCALAPPDATA, pla
                 result.reason = "";
                 if (details.marker) {
                   result.payloadRevision = details.marker.payloadRevision;
-                  if (result.payloadRevision === 1) result.updateAvailable = true;
+                  if (LEGACY_PAYLOADS.has(result.payloadRevision)) result.updateAvailable = true;
                 }
               } catch (error) {
                 result.status = error instanceof PatchError ? error.code : "conflict";

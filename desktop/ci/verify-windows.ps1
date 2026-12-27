@@ -125,11 +125,11 @@ function Invoke-SetupSmoke([string]$Setup, [string]$Unpacked, [switch]$Upgrade) 
     $installDir = Join-Path $scratch 'installed'
     $installed = Join-Path $installDir 'DragonCord.exe'
     $uninstaller = Join-Path $installDir 'Uninstall DragonCord.exe'
-    # The retained public Alpha 5 release is the fixture. Repin before retiring it.
-    $previousSetup = Join-Path $scratch 'verified-alpha5-setup.exe'
-    $previousVersion = '2.2.0-alpha.5'
-    $previousBytes = 121767241
-    $previousHash = '7300bc192d2342216819f4ebd9f4aad0e8883d4e2df0495e40f210e505c7afe2'
+    # The retained public Alpha 6 release is the fixture. Repin before retiring it.
+    $previousSetup = Join-Path $scratch 'verified-alpha6-setup.exe'
+    $previousVersion = '2.2.0-alpha.6'
+    $previousBytes = 121772684
+    $previousHash = '2110f1bdd8a2b84a5aa888da1efa7318e4885f231d9114830baeebe8bf390a1a'
     $replacementKind = $null
     if ($Upgrade) {
         $ordering = ([System.Management.Automation.SemanticVersion]::new($version)).CompareTo(

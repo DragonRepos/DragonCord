@@ -8,7 +8,7 @@ const path = require("node:path");
 const test = require("node:test");
 const { createNativePatchManager, parseFuseWire, readDiscordPackage } = require("../src/native-patch.cjs");
 
-const { installAlpha5Fixture, snapshotPathTree } = require("./native-patch-fixture.cjs");
+const { installAlpha5Fixture, installAlpha6Fixture, snapshotPathTree } = require("./native-patch-fixture.cjs");
 
 const fuseMarker = Buffer.from("dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX");
 function fuseWire(bits = "001000011") { return Buffer.concat([fuseMarker, Buffer.from([1, bits.length]), Buffer.from(bits)]); }
@@ -75,7 +75,7 @@ test("exclusive backup preserves original bytes; exact remove and repeat are ide
   assert.equal((await f.manager.apply(f.selected)).changed, true);
   assert.equal(await exists(f.archive), false);
   assert.deepEqual(await fs.readFile(f.backup), f.buffer);
-  assert.equal((await f.scan()).payloadRevision, 2);
+  assert.equal((await f.scan()).payloadRevision, 3);
   assert.equal((await f.manager.apply(f.selected)).changed, false);
   assert.equal((await f.manager.remove(f.selected)).changed, true);
   assert.deepEqual(await fs.readFile(f.archive), f.buffer);
@@ -176,7 +176,7 @@ test("explicitly upgrades exact Alpha 5 files and restores stock byte for byte",
   assert.equal((await f.manager.upgrade(f.selected)).changed, true);
   const updated = await f.scan();
   assert.equal(updated.status, "patched");
-  assert.equal(updated.payloadRevision, 2);
+  assert.equal(updated.payloadRevision, 3);
   assert.equal(updated.updateAvailable, undefined);
   assert.deepEqual(await fs.readFile(f.backup), f.buffer);
   await assert.rejects(() => f.manager.upgrade(f.selected), { code: "conflict" });
@@ -189,7 +189,7 @@ test("prepared Alpha 5 record upgrades only explicitly, and authentic legacy rem
   assert.equal((await f.scan()).status, "prepared");
   assert.equal((await f.scan()).updateAvailable, true);
   await f.manager.upgrade(f.selected);
-  assert.equal((await f.scan()).payloadRevision, 2);
+  assert.equal((await f.scan()).payloadRevision, 3);
   await f.manager.remove(f.selected);
   await installAlpha5Fixture(f);
   await f.manager.remove(f.selected);
@@ -219,4 +219,42 @@ test("live Discord, wrong publisher and unknown original are rejected before tou
     await assert.rejects(() => f.manager.upgrade(f.selected), { code });
     assert.deepEqual(await snapshotPathTree(f.base), snapshot);
   }
+});
+
+test("Alpha 6 rev. 2 is recognized, upgraded explicitly and reversibly", async t => {
+  const f = await fixture(t);
+  await installAlpha6Fixture(f);
+  assert.equal((await f.scan()).payloadRevision, 2);
+  assert.equal((await f.scan()).updateAvailable, true);
+  await assert.rejects(() => f.manager.apply(f.selected), { code: "conflict" });
+  assert.equal(await exists(f.archive), false);
+  assert.deepEqual(await fs.readFile(f.backup), f.buffer);
+  assert.equal((await f.manager.upgrade(f.selected)).changed, true);
+  assert.equal((await f.scan()).payloadRevision, 3);
+  assert.equal((await f.scan()).updateAvailable, undefined);
+  assert.deepEqual(await fs.readFile(f.backup), f.buffer);
+  await f.manager.remove(f.selected);
+  assert.deepEqual(await fs.readFile(f.archive), f.buffer);
+  assert.equal(await exists(f.overlay), false);
+  assert.equal(await exists(f.backup), false);
+});
+
+test("genuine Alpha 6 can be removed, but edited rev. 2 bytes cannot be replaced or removed", async t => {
+  const left = await fixture(t);
+  await installAlpha6Fixture(left, { prepared: true });
+  assert.equal((await left.scan()).status, "prepared");
+  assert.equal((await left.scan()).updateAvailable, true);
+  await left.manager.remove(left.selected);
+  assert.deepEqual(await fs.readFile(left.archive), left.buffer);
+  assert.equal(await exists(left.overlay), false);
+  const tampered = await fixture(t);
+  const { folder } = await installAlpha6Fixture(tampered);
+  const leaf = path.join(folder, "panel.css");
+  await fs.appendFile(leaf, "/* locally edited */");
+  const content = await fs.readFile(leaf);
+  assert.equal((await tampered.scan()).status, "conflict");
+  await assert.rejects(() => tampered.manager.upgrade(tampered.selected), { code: "conflict" });
+  await assert.rejects(() => tampered.manager.remove(tampered.selected), { code: "conflict" });
+  assert.deepEqual(await fs.readFile(leaf), content);
+  assert.deepEqual(await fs.readFile(tampered.backup), tampered.buffer);
 });

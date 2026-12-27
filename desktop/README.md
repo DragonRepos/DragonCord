@@ -1,11 +1,11 @@
 # DragonCord para Windows
 
-DragonCord es un proyecto no oficial. Esta edición Genesis para PC reúne la interfaz de DragonCord con Discord Web oficial en una sesión separada de Chromium. No modifica ni reemplaza la instalación oficial de Discord. La edición móvil y sus archivos no tienen que reinstalarse.
+DragonCord es un proyecto no oficial. En Windows tienes dos opciones: el gestor con Discord Web en una sesión separada y un [centro nativo opcional](NATIVE-PATCH.md) en los Ajustes de usuario de Discord normal o Canary compatible. El complemento solo se aplica con confirmación; no cambia tu sesión ni la distribución de Android.
 
 ## Instalar y entrar
 
 1. Desde [Releases](https://github.com/DragonRepos/DragonCord/releases), descarga el instalador Windows x64 o la edición portátil de la versión elegida cuando estén disponibles.
-2. Abre **DragonCord**. En **Inicio** pulsa **Abrir Discord**. La barra superior muestra **https://discord.com** cuando está en el espacio de Discord Web.
+2. Para usar Discord instalado, pulsa **Configurar Discord nativo** y sigue los pasos del gestor. Para la vía web separada, pulsa **Discord Web** en Inicio. La barra superior mostrará **https://discord.com**.
 3. Inicia sesión en la pantalla oficial, igual que en un navegador. Puedes usar el QR de Discord o el flujo que muestre Discord Web. Si un método externo no está disponible en la sesión integrada, usa la aplicación oficial o el botón **Abrir Discord en navegador**.
 4. Abre **Studio**, elige una paleta y pulsa **Guardar apariencia**. Los cambios de Discord solo se aplican si **Aplicar paleta en Discord Web** está activado.
 
@@ -87,4 +87,4 @@ ofrece como actualización automática.
 
 ## Discord nativo para Windows
 
-Desde **Centro → Discord nativo** puedes detectar Discord normal y Canary y aplicar o retirar, con confirmación, un complemento visual en el cliente oficial de escritorio. El gestor verifica la versión, la firma y las protecciones del ejecutable. No instala nada automáticamente en Discord ni cambia el lanzador. Consulta [instalación, límites y recuperación](NATIVE-PATCH.md).
+Desde **Centro → Discord nativo** puedes detectar Discord normal y Canary y aplicar o retirar, con confirmación, un complemento visual en el cliente oficial de escritorio. El gestor verifica la versión, la firma y las protecciones del ejecutable. No instala nada automáticamente en Discord ni cambia el lanzador. Consulta [instalación, límites y recuperación](NATIVE-PATCH.md) y las [ideas para las próximas versiones](ROADMAP-DESKTOP.md).

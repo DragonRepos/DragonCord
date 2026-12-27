@@ -46,12 +46,17 @@
     list.replaceChildren();
     for (const row of rows) {
       if (!Object.hasOwn(labels, row?.channel)) continue;
-      const item = create("div", "local-card");
-      item.append(create("h3", "", labels[row.channel] + (row.version ? " · " + row.version : "")));
-      const status = statuses[row.status] ?? "Estado no reconocido";
-      item.append(create("p", "system-copy", status + (row.payloadRevision && row.status === "patched" ? " · Complemento rev. " + row.payloadRevision : "")));
+      const item = create("article", "local-card native-channel");
+      const heading = create("header", "native-channel-head");
+      const name = create("h3", "", labels[row.channel]);
+      heading.append(name);
+      if (row.version) heading.append(create("span", "native-version", row.version));
+      const tag = create("p", "native-channel-status", statuses[row.status] ?? "Estado no reconocido");
+      tag.dataset.nativeStatus = Object.hasOwn(statuses, row.status) ? row.status : "unknown";
+      item.append(heading, tag);
+      if (row.payloadRevision && row.status === "patched") item.append(create("p", "system-copy", "Complemento rev. " + row.payloadRevision));
       if (row.reason) item.append(create("p", "system-copy", row.reason));
-      if (row.updateAvailable) item.append(create("p", "system-copy", "Actualiza el parche de Alpha 5 para mover DragonCord a Ajustes de usuario. Se mantienen tus preferencias."));
+      if (row.updateAvailable) item.append(create("p", "system-copy", "El nuevo centro se abre en Ajustes de usuario → DragonCord. Actualiza el parche para obtenerlo sin perder tus preferencias."));
       const buttons = create("div", "field-row");
       if (row.updateAvailable) buttons.append(action("Actualizar parche", "upgrade", row));
       else if (row.status === "ready" || row.status === "prepared") buttons.append(action(

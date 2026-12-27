@@ -142,8 +142,9 @@ async function snapshotPathTree(root) {
     return result;
 }
 
-// Exact Alpha 5 payload snapshots (a89f1a2f), test-only and not packaged in DragonCord.
-async function installAlpha5Fixture(host, { prepared = false } = {}) {
+// Exact Alpha 5 (a89f1a2f) and Alpha 6 (7239bcff) payloads, test-only and not packaged.
+async function installPriorFixture(host, { prepared = false, revision } = {}) {
+    if (![1, 2].includes(revision)) throw new Error("Unrecognized prior fixture revision");
     const { readDiscordPackage } = require("../src/native-patch.cjs");
     const { channel, version, resources, archive } = host;
     const folder = path.join(resources, "app");
@@ -152,18 +153,20 @@ async function installAlpha5Fixture(host, { prepared = false } = {}) {
     const original = { bytes: (await fs.stat(archive)).size, sha256: await fileHash(archive) };
     await fs.mkdir(folder);
     for (const name of ["bootstrap.cjs", "panel.js", "panel.css"]) {
-        await fs.copyFile(path.join(__dirname, "fixtures", "native-rev1", name), path.join(folder, name));
+        await fs.copyFile(path.join(__dirname, "fixtures", "native-rev" + revision, name), path.join(folder, name));
     }
     await fs.writeFile(path.join(folder, "package.json"), JSON.stringify({
         name: spec.name, ...(spec.productName ? { productName: spec.productName } : {}),
         ...(spec.version ? { version: spec.version } : {}), main: "bootstrap.cjs", private: true,
     }) + "\n");
     await fs.writeFile(path.join(folder, "dragoncord-native.json"), JSON.stringify({
-        owner: "DragonCord.NativeAddOn", schema: 1, payloadRevision: 1, channel, version, package: spec, original,
+        owner: "DragonCord.NativeAddOn", schema: 1, payloadRevision: revision, channel, version, package: spec, original,
     }) + "\n");
     await fs.link(archive, backup);
     if (!prepared) await fs.unlink(archive);
     return { folder, backup };
 }
 
-module.exports = { createFixture, makeHost, fixtureExecutable, fileHash, snapshotPathTree, packASAR, installAlpha5Fixture };
+const installAlpha5Fixture = (host, opts) => installPriorFixture(host, { ...opts, revision: 1 });
+const installAlpha6Fixture = (host, opts) => installPriorFixture(host, { ...opts, revision: 2 });
+module.exports = { createFixture, makeHost, fixtureExecutable, fileHash, snapshotPathTree, packASAR, installAlpha5Fixture, installAlpha6Fixture };
